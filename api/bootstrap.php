@@ -179,6 +179,44 @@ function isTurnstileConfigured(array $cfg): bool
     return $site !== '' && $secret !== '' && !str_starts_with($site, 'TU_') && !str_starts_with($secret, 'TU_');
 }
 
+function isRecaptchaConfigured(array $cfg): bool
+{
+    $site = trim((string)($cfg['recaptcha_site_key'] ?? ''));
+    $secret = trim((string)($cfg['recaptcha_secret_key'] ?? ''));
+    return $site !== '' && $secret !== ''
+        && !str_starts_with($site, 'TU_')
+        && !str_starts_with($secret, 'TU_');
+}
+
+function postCaptchaVerification(string $url, array $fields): string|false
+{
+    $postFields = http_build_query($fields);
+
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $postFields,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/x-www-form-urlencoded'],
+        ]);
+        $responseBody = curl_exec($ch);
+        curl_close($ch);
+        return $responseBody;
+    }
+
+    $ctx = stream_context_create([
+        'http' => [
+            'method'  => 'POST',
+            'header'  => "Content-Type: application/x-www-form-urlencoded\r\n",
+            'content' => $postFields,
+            'timeout' => 8,
+        ],
+    ]);
+    return @file_get_contents($url, false, $ctx);
+}
+
 function verifyTurnstileToken(?string $token): void
 {
     $cfg = getAppConfig();
@@ -195,35 +233,14 @@ function verifyTurnstileToken(?string $token): void
         ]);
     }
 
-    $postFields = http_build_query([
-        'secret'   => $cfg['turnstile_secret_key'],
-        'response' => $token,
-        'remoteip' => getClientIp(),
-    ]);
-
-    $responseBody = false;
-    if (function_exists('curl_init')) {
-        $ch = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => $postFields,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 8,
-            CURLOPT_HTTPHEADER     => ['Content-Type: application/x-www-form-urlencoded'],
-        ]);
-        $responseBody = curl_exec($ch);
-        curl_close($ch);
-    } else {
-        $ctx = stream_context_create([
-            'http' => [
-                'method'  => 'POST',
-                'header'  => "Content-Type: application/x-www-form-urlencoded\r\n",
-                'content' => $postFields,
-                'timeout' => 8,
-            ],
-        ]);
-        $responseBody = @file_get_contents('https://challenges.cloudflare.com/turnstile/v0/siteverify', false, $ctx);
-    }
+    $responseBody = postCaptchaVerification(
+        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+        [
+            'secret'   => $cfg['turnstile_secret_key'],
+            'response' => $token,
+            'remoteip' => getClientIp(),
+        ]
+    );
 
     if ($responseBody === false) {
         sendJson(502, [
@@ -239,6 +256,49 @@ function verifyTurnstileToken(?string $token): void
             'ok'      => false,
             'code'    => 'TURNSTILE_FAILED',
             'message' => 'Verificación de Cloudflare Turnstile rechazada o caducada. Vuelve a intentarlo.',
+        ]);
+    }
+}
+
+function verifyRecaptchaToken(?string $token): void
+{
+    $cfg = getAppConfig();
+    if (!isRecaptchaConfigured($cfg)) {
+        return;
+    }
+
+    $token = trim((string)$token);
+    if ($token === '') {
+        sendJson(400, [
+            'ok'      => false,
+            'code'    => 'RECAPTCHA_REQUIRED',
+            'message' => 'Completa la casilla "No soy un robot" de Google.',
+        ]);
+    }
+
+    $responseBody = postCaptchaVerification(
+        'https://www.google.com/recaptcha/api/siteverify',
+        [
+            'secret'   => $cfg['recaptcha_secret_key'],
+            'response' => $token,
+            'remoteip' => getClientIp(),
+        ]
+    );
+
+    if ($responseBody === false) {
+        sendJson(502, [
+            'ok'      => false,
+            'code'    => 'RECAPTCHA_UNREACHABLE',
+            'message' => 'No se pudo validar el captcha con Google.',
+        ]);
+    }
+
+    $result = json_decode($responseBody, true);
+    if (!is_array($result) || empty($result['success'])) {
+        sendJson(403, [
+            'ok'      => false,
+            'code'    => 'RECAPTCHA_FAILED',
+            'message' => 'Verificación de Google reCAPTCHA rechazada o caducada. Vuelve a intentarlo.',
         ]);
     }
 }

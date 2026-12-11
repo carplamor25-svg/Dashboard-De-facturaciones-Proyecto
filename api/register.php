@@ -9,6 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $body = getJsonBody();
 verifyTurnstileToken($body['turnstileToken'] ?? null);
+verifyRecaptchaToken($body['recaptchaToken'] ?? null);
 
 $fullName    = trim((string)($body['fullName'] ?? ''));
 $companyName = trim((string)($body['companyName'] ?? ''));

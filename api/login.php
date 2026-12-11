@@ -9,6 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $body = getJsonBody();
 verifyTurnstileToken($body['turnstileToken'] ?? null);
+verifyRecaptchaToken($body['recaptchaToken'] ?? null);
 
 $email    = strtolower(trim((string)($body['email'] ?? '')));
 $password = (string)($body['password'] ?? '');

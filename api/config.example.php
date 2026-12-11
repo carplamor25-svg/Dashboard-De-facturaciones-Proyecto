@@ -21,6 +21,11 @@ return [
     'turnstile_site_key'   => '',
     'turnstile_secret_key' => '',
 
+    // Google reCAPTCHA v2 (Panel Google reCAPTCHA -> Crear sitio -> Casilla "No soy un robot")
+    // La clave secreta solo se usa en el servidor; nunca la pongas en HTML o Git.
+    'recaptcha_site_key'   => '',
+    'recaptcha_secret_key' => '',
+
     // Clave interna para cifrado de NIF/CIF en BD (cámbiala por una cadena aleatoria larga)
     'encryption_key' => 'CAMBIAR_POR_CLAVE_SECRETA_ALEATORIA_MIN_32_CHARS',
 

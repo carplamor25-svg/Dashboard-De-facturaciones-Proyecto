@@ -17,6 +17,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Cloudflare Turnstile (Captcha Invisible / Interactivo) -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <!-- Google reCAPTCHA v2 (casilla "No soy un robot") -->
+  <script src="https://www.google.com/recaptcha/api.js?render=explicit" async defer></script>
 
   <script>
     tailwind.config = {
@@ -116,6 +118,14 @@
           </div>
         </div>
 
+        <!-- Widget Google reCAPTCHA v2 (Login) -->
+        <div id="recaptchaLoginWrapper" class="flex flex-col items-center justify-center py-1">
+          <div id="recaptchaLoginWidget"></div>
+          <div id="recaptchaLoginNotice" class="hidden w-full p-2.5 rounded-xl bg-amber-950/50 border border-amber-800/70 text-amber-200 text-[11px] text-center">
+            Verificación Google reCAPTCHA pendiente de activar en <span class="font-mono">api/config.php</span>.
+          </div>
+        </div>
+
         <div id="loginErrorMsg" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2">
           <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
           <span id="loginErrorText">Credenciales incorrectas.</span>
@@ -160,6 +170,14 @@
           <div id="turnstileRegisterWidget"></div>
           <div id="turnstileRegisterNotice" class="hidden w-full p-2.5 rounded-xl bg-amber-950/50 border border-amber-800/70 text-amber-200 text-[11px] text-center">
             Verificación Cloudflare Turnstile pendiente de activar en <span class="font-mono">api/config.php</span>.
+          </div>
+        </div>
+
+        <!-- Widget Google reCAPTCHA v2 (Registro) -->
+        <div id="recaptchaRegisterWrapper" class="flex flex-col items-center justify-center py-1">
+          <div id="recaptchaRegisterWidget"></div>
+          <div id="recaptchaRegisterNotice" class="hidden w-full p-2.5 rounded-xl bg-amber-950/50 border border-amber-800/70 text-amber-200 text-[11px] text-center">
+            Verificación Google reCAPTCHA pendiente de activar en <span class="font-mono">api/config.php</span>.
           </div>
         </div>
 
@@ -925,9 +943,17 @@
     let activeInvoices = [];
     let adminUsersCache = [];
     let adminLogsCache = [];
-    let publicConfig = { configured: false, turnstileEnabled: false, turnstileSiteKey: '' };
+    let publicConfig = {
+      configured: false,
+      turnstileEnabled: false,
+      turnstileSiteKey: '',
+      recaptchaEnabled: false,
+      recaptchaSiteKey: ''
+    };
     let loginWidgetId = null;
     let registerWidgetId = null;
+    let loginRecaptchaWidgetId = null;
+    let registerRecaptchaWidgetId = null;
     let currentAuthTab = 'login';
 
     function escapeHtml(str) {
@@ -982,7 +1008,7 @@
       return data;
     }
 
-    // 1. CLOUDFLARE TURNSTILE Y PESTAÑAS DE AUTENTICACIÓN
+    // 1. CAPTCHA Y PESTAÑAS DE AUTENTICACIÓN
     function switchAuthTab(tab) {
       currentAuthTab = tab === 'register' ? 'register' : 'login';
       const loginForm = document.getElementById('appLoginForm');
@@ -1008,7 +1034,7 @@
         title.innerText = 'Acceso a la Aplicación';
       }
 
-      renderTurnstileWidgets();
+      renderCaptchaWidgets();
       lucide.createIcons();
     }
 
@@ -1017,40 +1043,72 @@
         const cfg = await apiFetch('public-config.php', { method: 'GET' });
         publicConfig = cfg;
       } catch {
-        publicConfig = { configured: false, turnstileEnabled: false, turnstileSiteKey: '' };
+        publicConfig = {
+          configured: false,
+          turnstileEnabled: false,
+          turnstileSiteKey: '',
+          recaptchaEnabled: false,
+          recaptchaSiteKey: ''
+        };
       }
-      renderTurnstileWidgets();
+      renderCaptchaWidgets();
     }
 
-    function renderTurnstileWidgets() {
+    function renderCaptchaWidgets() {
       const loginNotice = document.getElementById('turnstileLoginNotice');
       const regNotice = document.getElementById('turnstileRegisterNotice');
+      const loginRecaptchaNotice = document.getElementById('recaptchaLoginNotice');
+      const regRecaptchaNotice = document.getElementById('recaptchaRegisterNotice');
 
       if (!publicConfig.turnstileEnabled || !publicConfig.turnstileSiteKey) {
         loginNotice?.classList.remove('hidden');
         regNotice?.classList.remove('hidden');
-        return;
+      } else {
+        loginNotice?.classList.add('hidden');
+        regNotice?.classList.add('hidden');
       }
 
-      loginNotice?.classList.add('hidden');
-      regNotice?.classList.add('hidden');
-
-      if (typeof window.turnstile === 'undefined') {
-        setTimeout(renderTurnstileWidgets, 250);
-        return;
+      if (!publicConfig.recaptchaEnabled || !publicConfig.recaptchaSiteKey) {
+        loginRecaptchaNotice?.classList.remove('hidden');
+        regRecaptchaNotice?.classList.remove('hidden');
+      } else {
+        loginRecaptchaNotice?.classList.add('hidden');
+        regRecaptchaNotice?.classList.add('hidden');
       }
 
-      if (loginWidgetId === null && document.getElementById('turnstileLoginWidget')) {
+      if (publicConfig.turnstileEnabled && typeof window.turnstile !== 'undefined'
+          && loginWidgetId === null && document.getElementById('turnstileLoginWidget')) {
         loginWidgetId = window.turnstile.render('#turnstileLoginWidget', {
           sitekey: publicConfig.turnstileSiteKey,
           theme: 'dark'
         });
       }
-      if (registerWidgetId === null && document.getElementById('turnstileRegisterWidget')) {
+      if (publicConfig.turnstileEnabled && typeof window.turnstile !== 'undefined'
+          && registerWidgetId === null && document.getElementById('turnstileRegisterWidget')) {
         registerWidgetId = window.turnstile.render('#turnstileRegisterWidget', {
           sitekey: publicConfig.turnstileSiteKey,
           theme: 'dark'
         });
+      }
+
+      if (publicConfig.recaptchaEnabled && typeof window.grecaptcha !== 'undefined'
+          && loginRecaptchaWidgetId === null && document.getElementById('recaptchaLoginWidget')) {
+        loginRecaptchaWidgetId = window.grecaptcha.render('recaptchaLoginWidget', {
+          sitekey: publicConfig.recaptchaSiteKey,
+          theme: 'dark'
+        });
+      }
+      if (publicConfig.recaptchaEnabled && typeof window.grecaptcha !== 'undefined'
+          && registerRecaptchaWidgetId === null && document.getElementById('recaptchaRegisterWidget')) {
+        registerRecaptchaWidgetId = window.grecaptcha.render('recaptchaRegisterWidget', {
+          sitekey: publicConfig.recaptchaSiteKey,
+          theme: 'dark'
+        });
+      }
+
+      if ((publicConfig.turnstileEnabled && typeof window.turnstile === 'undefined')
+          || (publicConfig.recaptchaEnabled && typeof window.grecaptcha === 'undefined')) {
+        setTimeout(renderCaptchaWidgets, 250);
       }
     }
 
@@ -1067,6 +1125,22 @@
       const id = mode === 'register' ? registerWidgetId : loginWidgetId;
       if (id !== null) {
         window.turnstile.reset(id);
+      }
+    }
+
+    function getRecaptchaToken(mode) {
+      if (!publicConfig.recaptchaEnabled || typeof window.grecaptcha === 'undefined') {
+        return '';
+      }
+      const id = mode === 'register' ? registerRecaptchaWidgetId : loginRecaptchaWidgetId;
+      return id !== null ? (window.grecaptcha.getResponse(id) || '') : '';
+    }
+
+    function resetRecaptcha(mode) {
+      if (typeof window.grecaptcha === 'undefined') return;
+      const id = mode === 'register' ? registerRecaptchaWidgetId : loginRecaptchaWidgetId;
+      if (id !== null) {
+        window.grecaptcha.reset(id);
       }
     }
 
@@ -1123,6 +1197,7 @@
       const email = document.getElementById('loginEmail').value.trim();
       const password = document.getElementById('loginPassword').value;
       const turnstileToken = getTurnstileToken('login');
+      const recaptchaToken = getRecaptchaToken('login');
       const errBox = document.getElementById('loginErrorMsg');
       const errText = document.getElementById('loginErrorText');
 
@@ -1131,11 +1206,16 @@
         errBox.classList.remove('hidden');
         return;
       }
+      if (publicConfig.recaptchaEnabled && !recaptchaToken) {
+        errText.innerText = 'Completa la casilla "No soy un robot" de Google.';
+        errBox.classList.remove('hidden');
+        return;
+      }
 
       try {
         const res = await apiFetch('login.php', {
           method: 'POST',
-          body: JSON.stringify({ email, password, turnstileToken })
+          body: JSON.stringify({ email, password, turnstileToken, recaptchaToken })
         });
         currentUser = res.user;
         errBox.classList.add('hidden');
@@ -1145,6 +1225,7 @@
         errText.innerText = err.message || 'Credenciales incorrectas.';
         errBox.classList.remove('hidden');
         resetTurnstile('login');
+        resetRecaptcha('login');
       }
     }
 
@@ -1156,6 +1237,7 @@
       const email = document.getElementById('regEmail').value.trim();
       const password = document.getElementById('regPassword').value;
       const turnstileToken = getTurnstileToken('register');
+      const recaptchaToken = getRecaptchaToken('register');
       const errBox = document.getElementById('registerErrorMsg');
       const errText = document.getElementById('registerErrorText');
 
@@ -1164,11 +1246,16 @@
         errBox.classList.remove('hidden');
         return;
       }
+      if (publicConfig.recaptchaEnabled && !recaptchaToken) {
+        errText.innerText = 'Completa la casilla "No soy un robot" de Google.';
+        errBox.classList.remove('hidden');
+        return;
+      }
 
       try {
         const res = await apiFetch('register.php', {
           method: 'POST',
-          body: JSON.stringify({ fullName, companyName, taxId, email, password, turnstileToken })
+          body: JSON.stringify({ fullName, companyName, taxId, email, password, turnstileToken, recaptchaToken })
         });
         currentUser = res.user;
         errBox.classList.add('hidden');
@@ -1178,6 +1265,7 @@
         errText.innerText = err.message || 'No se pudo completar el registro.';
         errBox.classList.remove('hidden');
         resetTurnstile('register');
+        resetRecaptcha('register');
       }
     }
 

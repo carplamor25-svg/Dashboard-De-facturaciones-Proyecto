@@ -11,11 +11,16 @@ $configured = $cfg !== null
 $turnstileSiteKey = ($cfg && isTurnstileConfigured($cfg))
     ? (string)$cfg['turnstile_site_key']
     : '';
+$recaptchaSiteKey = ($cfg && isRecaptchaConfigured($cfg))
+    ? (string)$cfg['recaptcha_site_key']
+    : '';
 
 sendJson(200, [
     'ok'               => true,
     'configured'       => $configured,
     'turnstileEnabled' => $turnstileSiteKey !== '',
     'turnstileSiteKey' => $turnstileSiteKey,
+    'recaptchaEnabled' => $recaptchaSiteKey !== '',
+    'recaptchaSiteKey' => $recaptchaSiteKey,
 ]);
 
