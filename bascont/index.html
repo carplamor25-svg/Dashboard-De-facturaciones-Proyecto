@@ -10,6 +10,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="../assets/i18n-google.js"></script>
   <!-- Cloudflare Turnstile -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
@@ -46,6 +47,7 @@
   <!-- 1. PANTALLA DE ACCESO Y VERIFICACIÓN DE PLAN PRO (RBAC OBLIGATORIO)       -->
   <!-- ========================================================================= -->
   <div id="authScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div data-lang-switcher class="fixed top-4 right-4 z-[60]"></div>
     <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl relative">
       
       <div class="text-center mb-6">
@@ -155,6 +157,7 @@
 
       <!-- Navegación entre módulos -->
       <div class="flex items-center space-x-2 text-xs">
+        <div data-lang-switcher class="flex-shrink-0"></div>
         <a href="../app/" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-400 border border-slate-700 font-semibold transition-colors flex items-center space-x-1">
           <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
           <span>Facturas</span>

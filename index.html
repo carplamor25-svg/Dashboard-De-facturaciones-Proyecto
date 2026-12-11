@@ -13,6 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="assets/i18n-google.js"></script>
 
   <script>
     tailwind.config = {
@@ -69,7 +70,7 @@
   <!-- NAVBAR PRINCIPAL                                                         -->
   <!-- ========================================================================= -->
   <header class="sticky top-0 z-50 glass-effect border-b border-slate-200/80 dark:border-slate-800/80 transition-all">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 min-h-20 py-3 flex items-center justify-between gap-4">
       <!-- Logo y Título -->
       <a href="#" class="flex items-center space-x-3 group flex-shrink-0">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-blue-400 flex items-center justify-center text-white shadow-lg shadow-blue-500/20 group-hover:scale-105 transition-transform">
@@ -94,12 +95,15 @@
       </nav>
 
       <!-- Botones de Acción (Espaciados, sin wrapping y bien amoldados) -->
-      <div class="flex items-center space-x-2 sm:space-x-2.5 flex-shrink-0">
+      <div class="flex items-center flex-wrap justify-end gap-2 flex-shrink-0">
         <!-- Toggle Modo Oscuro -->
         <button id="themeToggle" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors flex-shrink-0" title="Cambiar tema">
           <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
           <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
         </button>
+
+        <!-- Selector de idioma ES / EN -->
+        <div data-lang-switcher class="flex-shrink-0"></div>
 
         <!-- Botón Acceso Rápido a Correos_cor -->
         <a href="correos_cor/" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-cyan-700 dark:text-cyan-400 border border-slate-300 dark:border-slate-800 hover:border-cyan-500/50 font-bold text-xs shadow-sm transition-all flex items-center space-x-1.5 whitespace-nowrap" title="Gestor Automatizado de Facturas por Correo">

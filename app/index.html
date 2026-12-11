@@ -12,6 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="../assets/i18n-google.js"></script>
   <!-- PDF.js para lectura y extracción en cliente de facturas PDF -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Cloudflare Turnstile (Captcha Invisible / Interactivo) -->
@@ -75,6 +76,7 @@
   <!-- MODAL DE INICIO DE SESIÓN Y REGISTRO (CON CLOUDFLARE TURNSTILE)           -->
   <!-- ========================================================================= -->
   <div id="authScreen" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4 overflow-y-auto">
+    <div data-lang-switcher class="fixed top-4 right-4 z-[60]"></div>
     <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl relative my-6">
       <div class="text-center mb-5">
         <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 mx-auto flex items-center justify-center text-white shadow-lg shadow-blue-500/25 mb-4">
@@ -231,6 +233,7 @@
 
       <!-- Usuario y Salir -->
       <div class="flex items-center space-x-3 text-xs">
+        <div data-lang-switcher class="flex-shrink-0"></div>
         <a href="../correos_cor/" class="hidden sm:flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-cyan-950/60 text-cyan-400 border border-slate-700 hover:border-cyan-700/60 transition-colors font-semibold" title="Abrir Gestor de Facturas por Correo">
           <i data-lucide="mail" class="w-3.5 h-3.5"></i>
           <span>Correos_cor</span>
