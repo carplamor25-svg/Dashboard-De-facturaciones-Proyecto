@@ -49,11 +49,17 @@
 
   function setGoogTransCookie(lang) {
     const value = lang === 'en' ? '/es/en' : '/es/es';
-    document.cookie = `googtrans=${value}; path=/; SameSite=Lax`;
     const host = window.location.hostname;
+    const expired = 'expires=Thu, 01 Jan 1970 00:00:00 GMT';
+
+    document.cookie = `googtrans=; ${expired}; path=/`;
     if (host && host.includes('.')) {
-      document.cookie = `googtrans=${value}; path=/; domain=.${host}; SameSite=Lax`;
+      const domain = host.split('.').slice(-2).join('.');
+      document.cookie = `googtrans=; ${expired}; path=/; domain=.${host}`;
+      document.cookie = `googtrans=; ${expired}; path=/; domain=.${domain}`;
     }
+
+    document.cookie = `googtrans=${value}; path=/; SameSite=Lax`;
   }
 
   function applyGoogleLanguage(lang) {
