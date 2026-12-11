@@ -10,6 +10,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Cloudflare Turnstile -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
   <script>
     tailwind.config = {
@@ -60,7 +62,7 @@
           <label class="block font-semibold text-slate-300 mb-1">Correo Electrónico</label>
           <div class="relative">
             <i data-lucide="at-sign" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3"></i>
-            <input type="email" id="loginEmail" required value="carplamor25@iesfidiana.es" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <input type="email" id="loginEmail" required autocomplete="email" placeholder="nombre@tuempresa.es" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500">
           </div>
         </div>
 
@@ -68,9 +70,11 @@
           <label class="block font-semibold text-slate-300 mb-1">Contraseña</label>
           <div class="relative">
             <i data-lucide="lock" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3"></i>
-            <input type="password" id="loginPassword" required value="Motosierra@27" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500">
           </div>
         </div>
+
+        <div id="turnstileWidgetBox" class="flex justify-center py-1"></div>
 
         <div id="loginErrorMsg" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2">
           <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
@@ -84,21 +88,11 @@
       </form>
 
       <div class="mt-6 pt-5 border-t border-slate-800 text-center">
-        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-2.5">Acceso por Licencia:</span>
-        <div class="grid grid-cols-2 gap-2 text-[11px]">
-          <button onclick="fillGestorLogin('admin')" class="p-2 rounded-xl bg-rose-950/50 text-rose-300 border border-rose-800/80 font-bold hover:bg-rose-900/60 transition-colors">
-            👑 SuperAdmin (Carlos)
-          </button>
-          <button onclick="fillGestorLogin('company_pro')" class="p-2 rounded-xl bg-orange-950/50 text-orange-300 border border-orange-800/80 font-bold hover:bg-orange-900/60 transition-colors">
-            🏢 Empresa (Plan Pro)
-          </button>
-        </div>
+        <a href="../app/?mode=register" class="text-xs font-semibold text-rose-400 hover:text-rose-300 transition-colors">
+          ¿No tienes cuenta? Regístrate aquí
+        </a>
 
-        <button onclick="fillGestorLogin('blocked')" class="w-full mt-2 p-1.5 rounded-xl bg-slate-800/60 text-slate-400 border border-slate-700 text-[10px] hover:text-white transition-colors">
-          🚫 Simular Intento sin Plan Pro (Bloqueado)
-        </button>
-
-        <div class="mt-5 flex items-center justify-center space-x-4 text-xs text-slate-400">
+        <div class="mt-4 flex items-center justify-center space-x-4 text-xs text-slate-400">
           <a href="../" class="hover:text-white transition-colors">Portada</a>
           <span>·</span>
           <a href="../app/" class="hover:text-blue-400 transition-colors">App Facturas</a>
@@ -413,54 +407,71 @@
     ];
 
     let currentGestorUser = null;
+    let turnstileWidgetId = null;
 
-    function checkGestorAuth() {
-      const stored = localStorage.getItem('GESTOR_CURRENT_USER') || localStorage.getItem('DASHBOARD_CURRENT_USER');
-      if (stored) {
-        const u = JSON.parse(stored);
-        if (u.role === 'admin' || u.role === 'company_admin' || u.email === 'carplamor25@iesfidiana.es' || u.email === 'empresa@estudiovega.es') {
-          currentGestorUser = u;
+    async function initTurnstileGestor() {
+      try {
+        const res = await fetch('../api/public-config.php', { credentials: 'same-origin' });
+        const cfg = await res.json();
+        if (cfg.turnstileEnabled && cfg.turnstileSiteKey) {
+          const renderBox = () => {
+            if (typeof window.turnstile !== 'undefined' && turnstileWidgetId === null) {
+              turnstileWidgetId = window.turnstile.render('#turnstileWidgetBox', { sitekey: cfg.turnstileSiteKey, theme: 'dark' });
+            } else if (typeof window.turnstile === 'undefined') {
+              setTimeout(renderBox, 250);
+            }
+          };
+          renderBox();
+        }
+      } catch {}
+    }
+
+    async function checkGestorAuth() {
+      await initTurnstileGestor();
+      try {
+        const res = await fetch('../api/me.php', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (data.authenticated && data.user && (data.user.role === 'admin' || data.user.role === 'company_admin')) {
+          currentGestorUser = data.user;
           showGestorApp();
           return;
         }
-      }
+      } catch {}
       document.getElementById('authScreen').classList.remove('hidden');
       document.getElementById('mainGestorApp').classList.add('hidden');
     }
 
-    function handleGestorLogin(e) {
+    async function handleGestorLogin(e) {
       e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-      const pass = document.getElementById('loginPassword').value.trim();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const turnstileToken = (turnstileWidgetId !== null && typeof window.turnstile !== 'undefined')
+        ? (window.turnstile.getResponse(turnstileWidgetId) || '') : '';
 
-      if (email === 'carplamor25@iesfidiana.es' && pass === 'Motosierra@27') {
-        currentGestorUser = { name: 'Carlos Plata Morán', email, role: 'admin', isPro: true };
-        localStorage.setItem('GESTOR_CURRENT_USER', JSON.stringify(currentGestorUser));
+      try {
+        const res = await fetch('../api/login.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, turnstileToken })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.message || 'Credenciales incorrectas.');
+        if (data.user.role !== 'admin' && data.user.role !== 'company_admin') {
+          throw new Error('Acceso Restringido: El Gestor n8n requiere rol Empresa (Plan Pro) o Administrador.');
+        }
+        currentGestorUser = data.user;
+        document.getElementById('loginErrorMsg').classList.add('hidden');
         showGestorApp();
-      } else if (email === 'empresa@estudiovega.es' && pass === 'Motosierra@27') {
-        currentGestorUser = { name: 'Carlos Vega Morán', email, role: 'company_admin', isPro: true };
-        localStorage.setItem('GESTOR_CURRENT_USER', JSON.stringify(currentGestorUser));
-        showGestorApp();
-      } else {
-        document.getElementById('loginErrorText').innerText = 'Acceso Restringido: El Gestor n8n requiere Plan Pro o credencial de Administrador.';
+      } catch (err) {
+        document.getElementById('loginErrorText').innerText = err.message || 'Acceso Restringido.';
         document.getElementById('loginErrorMsg').classList.remove('hidden');
+        if (turnstileWidgetId !== null && typeof window.turnstile !== 'undefined') window.turnstile.reset(turnstileWidgetId);
       }
     }
 
-    function fillGestorLogin(type) {
-      if (type === 'admin') {
-        document.getElementById('loginEmail').value = 'carplamor25@iesfidiana.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      } else if (type === 'company_pro') {
-        document.getElementById('loginEmail').value = 'empresa@estudiovega.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      } else {
-        document.getElementById('loginEmail').value = 'empleado@estudiovega.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      }
-    }
-
-    function logoutGestor() {
+    async function logoutGestor() {
+      try { await fetch('../api/logout.php', { method: 'POST', credentials: 'same-origin' }); } catch {}
       localStorage.removeItem('GESTOR_CURRENT_USER');
       location.reload();
     }
@@ -469,11 +480,11 @@
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('mainGestorApp').classList.remove('hidden');
 
-      const isSuper = currentGestorUser.email === 'carplamor25@iesfidiana.es' || currentGestorUser.role === 'admin';
+      const isSuper = currentGestorUser.role === 'admin';
       document.getElementById('userRoleBadge').innerText = isSuper ? 'SuperAdmin Supremo' : 'Empresa Plan Pro';
       document.getElementById('currentScopeLabel').innerText = isSuper
         ? 'Orquestador n8n: Acceso a todos los flujos de todas las empresas'
-        : 'Orquestador n8n: Flujos dedicados de Estudio Creativo Vega SL (Plan Pro)';
+        : `Orquestador n8n: Flujos dedicados de ${currentGestorUser.company || 'Tu Empresa'} (Plan Pro)`;
 
       renderWorkflows();
       lucide.createIcons();

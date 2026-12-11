@@ -14,6 +14,8 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- PDF.js para lectura y extracción en cliente de facturas PDF -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Cloudflare Turnstile (Captcha Invisible / Interactivo) -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
   <script>
     tailwind.config = {
@@ -70,28 +72,46 @@
 <body class="h-full bg-slate-950 text-slate-100 antialiased flex flex-col">
 
   <!-- ========================================================================= -->
-  <!-- MODAL DE INICIO DE SESIÓN (LOGIN OBLIGATORIO)                            -->
+  <!-- MODAL DE INICIO DE SESIÓN Y REGISTRO (CON CLOUDFLARE TURNSTILE)           -->
   <!-- ========================================================================= -->
-  <div id="authScreen" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
-    <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl relative">
-      <div class="text-center mb-6">
+  <div id="authScreen" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl relative my-6">
+      <div class="text-center mb-5">
         <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 mx-auto flex items-center justify-center text-white shadow-lg shadow-blue-500/25 mb-4">
           <i data-lucide="shield-check" class="w-8 h-8"></i>
         </div>
-        <h2 class="text-2xl font-extrabold text-white">Acceso a la Aplicación</h2>
-        <p class="text-xs text-slate-400 mt-1">Dashboard de Facturaciones v2.0 · Carlos Plata Morán</p>
+        <h2 class="text-2xl font-extrabold text-white" id="authModalTitle">Acceso a la Aplicación</h2>
+        <p class="text-xs text-slate-400 mt-1">Dashboard de Facturaciones v2.0 · Protección Cloudflare</p>
+      </div>
+
+      <!-- Selector Iniciar Sesión / Crear Cuenta -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-800/80 p-1 rounded-xl border border-slate-700/70 mb-5 text-xs font-bold">
+        <button type="button" id="authTabLoginBtn" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-blue-600 text-white shadow-sm transition-colors">
+          Iniciar Sesión
+        </button>
+        <button type="button" id="authTabRegisterBtn" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-300 hover:text-white transition-colors">
+          Registrarse
+        </button>
       </div>
 
       <!-- Formulario de Login -->
       <form id="appLoginForm" onsubmit="handleAppLogin(event)" class="space-y-4 text-xs">
         <div>
           <label class="block font-semibold text-slate-300 mb-1">Correo Electrónico</label>
-          <input type="email" id="loginEmail" required value="carplamor25@iesfidiana.es" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input type="email" id="loginEmail" required autocomplete="email" placeholder="nombre@tuempresa.es" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         <div>
           <label class="block font-semibold text-slate-300 mb-1">Contraseña</label>
-          <input type="password" id="loginPassword" required value="Motosierra@27" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <!-- Widget Cloudflare Turnstile (Login) -->
+        <div id="turnstileLoginWrapper" class="flex flex-col items-center justify-center py-1">
+          <div id="turnstileLoginWidget"></div>
+          <div id="turnstileLoginNotice" class="hidden w-full p-2.5 rounded-xl bg-amber-950/50 border border-amber-800/70 text-amber-200 text-[11px] text-center">
+            Verificación Cloudflare Turnstile pendiente de activar en <span class="font-mono">api/config.php</span>.
+          </div>
         </div>
 
         <div id="loginErrorMsg" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2">
@@ -99,28 +119,61 @@
           <span id="loginErrorText">Credenciales incorrectas.</span>
         </div>
 
-        <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center space-x-2">
+        <button type="submit" id="loginSubmitBtn" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center space-x-2">
           <i data-lucide="log-in" class="w-4 h-4"></i>
           <span>Entrar al Sistema</span>
         </button>
       </form>
 
-      <!-- Accesos Directos de Prueba para Demostración -->
-      <div class="mt-6 pt-5 border-t border-slate-800 text-center">
-        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2.5">Cuentas Preconfiguradas:</span>
-        <div class="grid grid-cols-3 gap-2 text-[11px]">
-          <button onclick="fillLogin('admin')" class="p-2 rounded-xl bg-purple-950/50 text-purple-300 border border-purple-800/80 font-bold hover:bg-purple-900/60 transition-colors">
-            👑 Admin (Carlos)
-          </button>
-          <button onclick="fillLogin('company')" class="p-2 rounded-xl bg-blue-950/50 text-blue-300 border border-blue-800/80 font-bold hover:bg-blue-900/60 transition-colors">
-            🏢 Empresa Vega
-          </button>
-          <button onclick="fillLogin('employee')" class="p-2 rounded-xl bg-amber-950/50 text-amber-300 border border-amber-800/80 font-bold hover:bg-amber-900/60 transition-colors">
-            👤 Empleado
-          </button>
+      <!-- Formulario de Registro de Nuevos Usuarios -->
+      <form id="appRegisterForm" onsubmit="handleAppRegister(event)" class="hidden space-y-3.5 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">Nombre y Apellidos</label>
+          <input type="text" id="regFullName" required autocomplete="name" placeholder="Ej: Laura Gómez" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
-        <a href="../" class="inline-flex items-center space-x-1.5 text-xs text-slate-400 hover:text-white mt-5 transition-colors">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-300 mb-1">Empresa / Autónomo</label>
+            <input type="text" id="regCompanyName" required placeholder="Tu Empresa SL" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-300 mb-1">NIF / CIF</label>
+            <input type="text" id="regTaxId" required placeholder="B12345678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">Correo Electrónico</label>
+          <input type="email" id="regEmail" required autocomplete="email" placeholder="nombre@tuempresa.es" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">Contraseña (mín. 8 caracteres)</label>
+          <input type="password" id="regPassword" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <!-- Widget Cloudflare Turnstile (Registro) -->
+        <div id="turnstileRegisterWrapper" class="flex flex-col items-center justify-center py-1">
+          <div id="turnstileRegisterWidget"></div>
+          <div id="turnstileRegisterNotice" class="hidden w-full p-2.5 rounded-xl bg-amber-950/50 border border-amber-800/70 text-amber-200 text-[11px] text-center">
+            Verificación Cloudflare Turnstile pendiente de activar en <span class="font-mono">api/config.php</span>.
+          </div>
+        </div>
+
+        <div id="registerErrorMsg" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
+          <span id="registerErrorText">No se pudo completar el registro.</span>
+        </div>
+
+        <button type="submit" id="registerSubmitBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center space-x-2">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>Crear Cuenta y Guardar en BD</span>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-800 text-center">
+        <a href="../" class="inline-flex items-center space-x-1.5 text-xs text-slate-400 hover:text-white transition-colors">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
           <span>Volver a la Portada del Proyecto</span>
         </a>
@@ -170,7 +223,7 @@
           <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-400"></i>
           <span>Asistente IA</span>
         </button>
-        <button onclick="switchTab('admin')" id="tabBtn-admin" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-colors flex items-center space-x-1.5">
+        <button onclick="switchTab('admin')" id="tabBtn-admin" class="hidden px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-colors flex items-center space-x-1.5">
           <i data-lucide="settings" class="w-3.5 h-3.5"></i>
           <span>Admin & BD</span>
         </button>
@@ -191,8 +244,8 @@
           <span>Gestor</span>
         </a>
         <div class="text-right hidden sm:block">
-          <div class="font-bold text-slate-200" id="userDisplayName">Carlos Plata Morán</div>
-          <div class="text-[10px] text-slate-400" id="userDisplayEmail">carplamor25@iesfidiana.es</div>
+          <div class="font-bold text-slate-200" id="userDisplayName">-</div>
+          <div class="text-[10px] text-slate-400" id="userDisplayEmail">-</div>
         </div>
         <button onclick="logout()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors" title="Cerrar Sesión">
           <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -523,7 +576,7 @@
             <i data-lucide="shield" class="w-6 h-6 text-purple-400"></i>
             <span>Administración de Plataforma y Base de Datos</span>
           </h2>
-          <p class="text-xs text-slate-400">Panel reservado para Carlos Plata Morán (SuperAdmin). Control de usuarios, base de datos y auditoría.</p>
+          <p class="text-xs text-slate-400">Panel reservado exclusivamente al Administrador de Plataforma. Control de usuarios, base de datos y auditoría.</p>
         </div>
 
         <!-- Acciones Rápidas de Base de Datos -->
@@ -849,142 +902,288 @@
   </div>
 
   <!-- ========================================================================= -->
-  <!-- JAVASCRIPT DE LA APLICACIÓN Y BASE DE DATOS LOCAL                         -->
+  <!-- JAVASCRIPT DE LA APLICACIÓN (CONECTADA A MARIADB Y CLOUDFLARE TURNSTILE)  -->
   <!-- ========================================================================= -->
   <script>
-    // 1. BASE DE DATOS CLIENTE PERSISTENTE (LOCALSTORAGE)
+    const API_BASE = '../api';
     const DB_KEY = 'DASHBOARD_FACTURAS_DB_V2';
 
-    // Datos semilla de inicio (Estudio Creativo Vega SL - 16 Facturas Reales)
     const defaultDatabase = {
-      users: [
-        { id: 1, email: 'carplamor25@iesfidiana.es', passwordHash: 'Motosierra@27', name: 'Carlos Plata Morán', role: 'admin', company: 'Estudio Creativo Vega SL' },
-        { id: 2, email: 'empresa@estudiovega.es', passwordHash: 'Motosierra@27', name: 'Carlos Vega Morán', role: 'company_admin', company: 'Estudio Creativo Vega SL' },
-        { id: 3, email: 'empleado@estudiovega.es', passwordHash: 'Motosierra@27', name: 'Laura Gómez Sanz', role: 'employee', company: 'Estudio Creativo Vega SL' }
-      ],
-      invoices: [
-        { id: 1, type: 'INGRESO', number: 'F-2025-018', date: '2025-10-12', entity: 'Restaurante La Mesa SL', concept: 'Diseño de identidad visual completa (logo, manual de marca)', base: 1800.00, vatRate: 21, irpfRate: 15 },
-        { id: 2, type: 'INGRESO', number: 'F-2025-019', date: '2025-10-28', entity: 'Tech Startup Innova SL', concept: 'Diseño y desarrollo web responsive', base: 3500.00, vatRate: 21, irpfRate: 15 },
-        { id: 3, type: 'INGRESO', number: 'F-2025-020', date: '2025-11-15', entity: 'Boutique Mariposa SL', concept: 'Catálogo producto otoño-invierno + sesión fotográfica', base: 1200.00, vatRate: 21, irpfRate: 15 },
-        { id: 4, type: 'INGRESO', number: 'F-2025-021', date: '2025-11-30', entity: 'Hotel Costa Blanca SA', concept: 'Web de reservas con motor + auditoría SEO técnica', base: 4200.00, vatRate: 21, irpfRate: 15 },
-        { id: 5, type: 'INGRESO', number: 'F-2025-022', date: '2025-12-18', entity: 'Tech Startup Innova SL', concept: 'Mantenimiento web Q4 2025', base: 950.00, vatRate: 21, irpfRate: 15 },
-        { id: 6, type: 'INGRESO', number: 'F-2026-001', date: '2026-01-14', entity: 'Centro Médico Salud+ SL', concept: 'Identidad corporativa nuevo centro', base: 2400.00, vatRate: 21, irpfRate: 15 },
-        { id: 7, type: 'INGRESO', number: 'F-2026-002', date: '2026-01-29', entity: 'Restaurante La Mesa SL', concept: 'Gestión redes sociales enero 2026', base: 600.00, vatRate: 21, irpfRate: 15 },
-        { id: 8, type: 'INGRESO', number: 'F-2026-003', date: '2026-02-12', entity: 'Hotel Costa Blanca SA', concept: 'Campaña SEO contenidos + setup Google Ads', base: 2800.00, vatRate: 21, irpfRate: 15 },
-        { id: 9, type: 'INGRESO', number: 'F-2026-004', date: '2026-02-27', entity: 'Tech Startup Innova SL', concept: 'Rediseño dashboard administrador', base: 3800.00, vatRate: 21, irpfRate: 15 },
-        { id: 10, type: 'INGRESO', number: 'F-2026-005', date: '2026-03-20', entity: 'Boutique Mariposa SL', concept: 'Tienda online Shopify', base: 5500.00, vatRate: 21, irpfRate: 15 },
-        // GASTOS
-        { id: 11, type: 'GASTO', number: 'ADBE-25-10', date: '2025-10-01', entity: 'Adobe Systems Ireland Ltd', concept: 'Adobe Creative Cloud All Apps', base: 59.99, vatRate: 21, irpfRate: 0 },
-        { id: 12, type: 'GASTO', number: 'TEF-25-11', date: '2025-11-05', entity: 'Telefónica de España SAU', concept: 'Fibra 600Mb + telefonía fija', base: 49.95, vatRate: 21, irpfRate: 0 },
-        { id: 13, type: 'GASTO', number: 'IBE-25-12', date: '2025-12-10', entity: 'Iberdrola Clientes SAU', concept: 'Suministro eléctrico oficina', base: 145.30, vatRate: 21, irpfRate: 0 },
-        { id: 14, type: 'GASTO', number: 'HUB-26-01', date: '2026-01-15', entity: 'Impact Hub Madrid SL', concept: 'Cuota mensual coworking', base: 250.00, vatRate: 21, irpfRate: 0 },
-        { id: 15, type: 'GASTO', number: 'GOO-26-02', date: '2026-02-08', entity: 'Google Cloud EMEA Ltd', concept: 'Google Workspace Business Standard', base: 23.40, vatRate: 21, irpfRate: 0 },
-        { id: 16, type: 'GASTO', number: 'ADBE-26-03', date: '2026-03-01', entity: 'Adobe Systems Ireland Ltd', concept: 'Adobe Creative Cloud All Apps', base: 59.99, vatRate: 21, irpfRate: 0 }
-      ],
-      auditLogs: [
-        { time: new Date().toISOString().replace('T', ' ').substring(0, 19), event: 'SYSTEM_BOOT', user: 'carplamor25@iesfidiana.es', ip: '88.12.45.190', details: 'Inicio de la aplicación' }
-      ],
+      users: [],
+      invoices: [],
+      auditLogs: [],
       settings: {
         aiProvider: 'local',
         aiApiKey: ''
       }
     };
 
+    let currentUser = null;
+    let activeInvoices = [];
+    let adminUsersCache = [];
+    let adminLogsCache = [];
+    let publicConfig = { configured: false, turnstileEnabled: false, turnstileSiteKey: '' };
+    let loginWidgetId = null;
+    let registerWidgetId = null;
+    let currentAuthTab = 'login';
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function getDB() {
       const data = localStorage.getItem(DB_KEY);
+      let parsed;
       if (!data) {
-        localStorage.setItem(DB_KEY, JSON.stringify(defaultDatabase));
-        return defaultDatabase;
+        parsed = JSON.parse(JSON.stringify(defaultDatabase));
+        localStorage.setItem(DB_KEY, JSON.stringify(parsed));
+      } else {
+        parsed = JSON.parse(data);
       }
-      return JSON.parse(data);
+      parsed.invoices = activeInvoices;
+      return parsed;
     }
 
     function saveDB(db) {
-      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      localStorage.setItem(DB_KEY, JSON.stringify({
+        settings: db.settings || defaultDatabase.settings
+      }));
     }
 
-    // 2. GESTIÓN DE SESIÓN Y LOGIN
-    let currentUser = null;
+    async function apiFetch(endpoint, options = {}) {
+      const res = await fetch(`${API_BASE}/${endpoint}`, {
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(options.headers || {})
+        },
+        ...options
+      });
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = { ok: false, message: 'Respuesta no válida del servidor PHP.' };
+      }
+      if (!res.ok || data.ok === false) {
+        const err = new Error(data.message || `Error HTTP ${res.status}`);
+        err.status = res.status;
+        err.code = data.code || '';
+        throw err;
+      }
+      return data;
+    }
 
-    function checkAuth() {
-      // Auto-login si el usuario viene de la pantalla de acceso en la portada
-      const pendingEmail = sessionStorage.getItem('pending_login_email');
-      const pendingPass = sessionStorage.getItem('pending_login_pass');
-      if (pendingEmail) {
-        sessionStorage.removeItem('pending_login_email');
-        sessionStorage.removeItem('pending_login_pass');
-        const db = getDB();
-        const user = db.users.find(u => u.email.toLowerCase() === pendingEmail.toLowerCase());
-        if (user && (!pendingPass || user.passwordHash === pendingPass || pendingPass.includes('•'))) {
-          currentUser = user;
-          localStorage.setItem('DASHBOARD_CURRENT_USER', JSON.stringify(user));
-          // Log de acceso
-          db.auditLogs.unshift({
-            time: new Date().toISOString().replace('T', ' ').substring(0, 19),
-            event: 'SSO_LOGIN_SUCCESS',
-            user: user.email,
-            ip: '88.12.45.190',
-            details: `Acceso desde portal principal con rol: ${user.role}`
-          });
-          saveDB(db);
+    // 1. CLOUDFLARE TURNSTILE Y PESTAÑAS DE AUTENTICACIÓN
+    function switchAuthTab(tab) {
+      currentAuthTab = tab === 'register' ? 'register' : 'login';
+      const loginForm = document.getElementById('appLoginForm');
+      const regForm = document.getElementById('appRegisterForm');
+      const loginBtn = document.getElementById('authTabLoginBtn');
+      const regBtn = document.getElementById('authTabRegisterBtn');
+      const title = document.getElementById('authModalTitle');
+
+      document.getElementById('loginErrorMsg').classList.add('hidden');
+      document.getElementById('registerErrorMsg').classList.add('hidden');
+
+      if (currentAuthTab === 'register') {
+        loginForm.classList.add('hidden');
+        regForm.classList.remove('hidden');
+        loginBtn.className = 'py-2 rounded-lg text-slate-300 hover:text-white transition-colors';
+        regBtn.className = 'py-2 rounded-lg bg-emerald-600 text-white shadow-sm transition-colors';
+        title.innerText = 'Crear Cuenta Nueva';
+      } else {
+        regForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        regBtn.className = 'py-2 rounded-lg text-slate-300 hover:text-white transition-colors';
+        loginBtn.className = 'py-2 rounded-lg bg-blue-600 text-white shadow-sm transition-colors';
+        title.innerText = 'Acceso a la Aplicación';
+      }
+
+      renderTurnstileWidgets();
+      lucide.createIcons();
+    }
+
+    async function loadPublicConfig() {
+      try {
+        const cfg = await apiFetch('public-config.php', { method: 'GET' });
+        publicConfig = cfg;
+      } catch {
+        publicConfig = { configured: false, turnstileEnabled: false, turnstileSiteKey: '' };
+      }
+      renderTurnstileWidgets();
+    }
+
+    function renderTurnstileWidgets() {
+      const loginNotice = document.getElementById('turnstileLoginNotice');
+      const regNotice = document.getElementById('turnstileRegisterNotice');
+
+      if (!publicConfig.turnstileEnabled || !publicConfig.turnstileSiteKey) {
+        loginNotice?.classList.remove('hidden');
+        regNotice?.classList.remove('hidden');
+        return;
+      }
+
+      loginNotice?.classList.add('hidden');
+      regNotice?.classList.add('hidden');
+
+      if (typeof window.turnstile === 'undefined') {
+        setTimeout(renderTurnstileWidgets, 250);
+        return;
+      }
+
+      if (loginWidgetId === null && document.getElementById('turnstileLoginWidget')) {
+        loginWidgetId = window.turnstile.render('#turnstileLoginWidget', {
+          sitekey: publicConfig.turnstileSiteKey,
+          theme: 'dark'
+        });
+      }
+      if (registerWidgetId === null && document.getElementById('turnstileRegisterWidget')) {
+        registerWidgetId = window.turnstile.render('#turnstileRegisterWidget', {
+          sitekey: publicConfig.turnstileSiteKey,
+          theme: 'dark'
+        });
+      }
+    }
+
+    function getTurnstileToken(mode) {
+      if (!publicConfig.turnstileEnabled || typeof window.turnstile === 'undefined') {
+        return '';
+      }
+      const id = mode === 'register' ? registerWidgetId : loginWidgetId;
+      return id !== null ? (window.turnstile.getResponse(id) || '') : '';
+    }
+
+    function resetTurnstile(mode) {
+      if (typeof window.turnstile === 'undefined') return;
+      const id = mode === 'register' ? registerWidgetId : loginWidgetId;
+      if (id !== null) {
+        window.turnstile.reset(id);
+      }
+    }
+
+    // 2. GESTIÓN DE SESIÓN, LOGIN Y REGISTRO CONTRA MARIADB
+    async function checkAuth() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'register') {
+        switchAuthTab('register');
+      }
+
+      await loadPublicConfig();
+
+      try {
+        const me = await apiFetch('me.php', { method: 'GET' });
+        if (me.authenticated && me.user) {
+          currentUser = me.user;
+          await loadServerData();
           showApp();
           return;
         }
+      } catch {
+        // Mostrar pantalla de acceso si no hay sesión o falta configurar api/config.php
       }
 
-      const stored = localStorage.getItem('DASHBOARD_CURRENT_USER');
-      if (stored) {
-        currentUser = JSON.parse(stored);
-        showApp();
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('mainApp').classList.add('hidden');
+    }
+
+    async function loadServerData() {
+      try {
+        const invRes = await apiFetch('invoices.php', { method: 'GET' });
+        activeInvoices = Array.isArray(invRes.invoices) ? invRes.invoices : [];
+      } catch {
+        activeInvoices = [];
+      }
+
+      if (currentUser && currentUser.role === 'admin') {
+        try {
+          const admRes = await apiFetch('admin.php', { method: 'GET' });
+          adminUsersCache = Array.isArray(admRes.users) ? admRes.users : [];
+          adminLogsCache = Array.isArray(admRes.auditLogs) ? admRes.auditLogs : [];
+        } catch {
+          adminUsersCache = [];
+          adminLogsCache = [];
+        }
       } else {
-        document.getElementById('authScreen').classList.remove('hidden');
-        document.getElementById('mainApp').classList.add('hidden');
+        adminUsersCache = [];
+        adminLogsCache = [];
       }
     }
 
-    function handleAppLogin(e) {
+    async function handleAppLogin(e) {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim();
-      const pass = document.getElementById('loginPassword').value.trim();
-      const db = getDB();
+      const password = document.getElementById('loginPassword').value;
+      const turnstileToken = getTurnstileToken('login');
+      const errBox = document.getElementById('loginErrorMsg');
+      const errText = document.getElementById('loginErrorText');
 
-      const user = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+      if (publicConfig.turnstileEnabled && !turnstileToken) {
+        errText.innerText = 'Completa la verificación de seguridad de Cloudflare.';
+        errBox.classList.remove('hidden');
+        return;
+      }
 
-      if (user && user.passwordHash === pass) {
-        currentUser = user;
-        localStorage.setItem('DASHBOARD_CURRENT_USER', JSON.stringify(user));
-
-        // Registrar en logs
-        db.auditLogs.unshift({
-          time: new Date().toISOString().replace('T', ' ').substring(0, 19),
-          event: 'LOGIN_SUCCESS',
-          user: user.email,
-          ip: '88.12.45.190',
-          details: `Rol asignado: ${user.role}`
+      try {
+        const res = await apiFetch('login.php', {
+          method: 'POST',
+          body: JSON.stringify({ email, password, turnstileToken })
         });
-        saveDB(db);
-
-        document.getElementById('loginErrorMsg').classList.add('hidden');
+        currentUser = res.user;
+        errBox.classList.add('hidden');
+        await loadServerData();
         showApp();
-      } else {
-        document.getElementById('loginErrorMsg').classList.remove('hidden');
+      } catch (err) {
+        errText.innerText = err.message || 'Credenciales incorrectas.';
+        errBox.classList.remove('hidden');
+        resetTurnstile('login');
       }
     }
 
-    function fillLogin(type) {
-      if (type === 'admin') {
-        document.getElementById('loginEmail').value = 'carplamor25@iesfidiana.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      } else if (type === 'company') {
-        document.getElementById('loginEmail').value = 'empresa@estudiovega.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      } else if (type === 'employee') {
-        document.getElementById('loginEmail').value = 'empleado@estudiovega.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
+    async function handleAppRegister(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('regFullName').value.trim();
+      const companyName = document.getElementById('regCompanyName').value.trim();
+      const taxId = document.getElementById('regTaxId').value.trim().toUpperCase();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const turnstileToken = getTurnstileToken('register');
+      const errBox = document.getElementById('registerErrorMsg');
+      const errText = document.getElementById('registerErrorText');
+
+      if (publicConfig.turnstileEnabled && !turnstileToken) {
+        errText.innerText = 'Completa la verificación de seguridad de Cloudflare.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const res = await apiFetch('register.php', {
+          method: 'POST',
+          body: JSON.stringify({ fullName, companyName, taxId, email, password, turnstileToken })
+        });
+        currentUser = res.user;
+        errBox.classList.add('hidden');
+        await loadServerData();
+        showApp();
+      } catch (err) {
+        errText.innerText = err.message || 'No se pudo completar el registro.';
+        errBox.classList.remove('hidden');
+        resetTurnstile('register');
       }
     }
 
-    function logout() {
+    async function logout() {
+      try {
+        await apiFetch('logout.php', { method: 'POST' });
+      } catch {
+        // Ignorar errores de red al salir
+      }
       localStorage.removeItem('DASHBOARD_CURRENT_USER');
       currentUser = null;
       location.reload();
@@ -996,20 +1195,26 @@
 
       document.getElementById('userDisplayName').innerText = currentUser.name;
       document.getElementById('userDisplayEmail').innerText = currentUser.email;
+      document.getElementById('currentCompanyName').innerText = `${currentUser.company || 'Mi Empresa'} · Plan ${(currentUser.planId || 'basico').toUpperCase()}`;
 
       const badge = document.getElementById('userRoleBadge');
+      const adminTabBtn = document.getElementById('tabBtn-admin');
+      const adminSection = document.getElementById('tab-admin');
+
       if (currentUser.role === 'admin') {
         badge.innerText = 'SuperAdmin';
         badge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-purple-900/60 text-purple-300 border border-purple-700/60';
-        document.getElementById('tabBtn-admin').classList.remove('hidden');
+        adminTabBtn.classList.remove('hidden');
       } else if (currentUser.role === 'company_admin') {
         badge.innerText = 'Empresa Gestor';
         badge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-blue-900/60 text-blue-300 border border-blue-700/60';
-        document.getElementById('tabBtn-admin').classList.add('hidden');
+        adminTabBtn.classList.add('hidden');
+        adminSection.classList.add('hidden');
       } else {
         badge.innerText = 'Empleado (Solo Lectura)';
         badge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-300 border border-amber-700/60';
-        document.getElementById('tabBtn-admin').classList.add('hidden');
+        adminTabBtn.classList.add('hidden');
+        adminSection.classList.add('hidden');
       }
 
       refreshAllViews();
@@ -1018,6 +1223,9 @@
 
     // 3. CAMBIO DE PESTAÑAS (TABS)
     function switchTab(tabId) {
+      if (tabId === 'admin' && (!currentUser || currentUser.role !== 'admin')) {
+        return;
+      }
       const tabs = ['dashboard', 'invoices', 'tax', 'payslips', 'ai', 'admin'];
       tabs.forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
@@ -1179,17 +1387,17 @@
           : `<span class="px-2 py-0.5 rounded-full font-bold text-[10px] bg-rose-950 text-rose-400 border border-rose-800">GASTO</span>`;
 
         let actionBtns = `
-          <button onclick="viewInvoiceHTML(${inv.id})" class="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-300 hover:text-white transition-colors" title="Ver Factura HTML">
+          <button onclick="viewInvoiceHTML('${escapeHtml(inv.id)}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-300 hover:text-white transition-colors" title="Ver Factura HTML">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
           </button>
         `;
 
         if (currentUser && currentUser.role !== 'employee') {
           actionBtns += `
-            <button onclick="openEditInvoiceModal(${inv.id})" class="p-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-300 hover:text-white transition-colors ml-1" title="Editar">
+            <button onclick="openEditInvoiceModal('${escapeHtml(inv.id)}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-300 hover:text-white transition-colors ml-1" title="Editar">
               <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="deleteInvoice(${inv.id})" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition-colors ml-1" title="Eliminar">
+            <button onclick="deleteInvoice('${escapeHtml(inv.id)}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition-colors ml-1" title="Eliminar">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           `;
@@ -1199,10 +1407,10 @@
         tr.className = 'hover:bg-slate-800/40 transition-colors';
         tr.innerHTML = `
           <td class="py-3 px-4">${typeBadge}</td>
-          <td class="py-3 px-4 font-bold text-white">${inv.number}</td>
-          <td class="py-3 px-4 text-slate-400">${inv.date}</td>
-          <td class="py-3 px-4 font-medium text-slate-200 font-sans">${inv.entity}</td>
-          <td class="py-3 px-4 text-slate-400 font-sans truncate max-w-xs" title="${inv.concept}">${inv.concept}</td>
+          <td class="py-3 px-4 font-bold text-white">${escapeHtml(inv.number)}</td>
+          <td class="py-3 px-4 text-slate-400">${escapeHtml(inv.date)}</td>
+          <td class="py-3 px-4 font-medium text-slate-200 font-sans">${escapeHtml(inv.entity)}</td>
+          <td class="py-3 px-4 text-slate-400 font-sans truncate max-w-xs" title="${escapeHtml(inv.concept)}">${escapeHtml(inv.concept)}</td>
           <td class="py-3 px-4 text-right font-medium">${formatCurrency(inv.base)}</td>
           <td class="py-3 px-4 text-right text-slate-400">${formatCurrency(vat)} (${inv.vatRate}%)</td>
           <td class="py-3 px-4 text-right text-slate-400">${inv.irpfRate > 0 ? '-' + formatCurrency(irpf) : '-'}</td>
@@ -1232,7 +1440,7 @@
     // 6. MODAL VER FACTURA HTML
     function viewInvoiceHTML(id) {
       const db = getDB();
-      const inv = db.invoices.find(i => i.id === id);
+      const inv = db.invoices.find(i => String(i.id) === String(id));
       if (!inv) return;
 
       const vat = inv.base * (inv.vatRate / 100);
@@ -1302,7 +1510,7 @@
 
     function openEditInvoiceModal(id) {
       const db = getDB();
-      const inv = db.invoices.find(i => i.id === id);
+      const inv = db.invoices.find(i => String(i.id) === String(id));
       if (!inv) return;
 
       document.getElementById('editModalTitle').innerText = 'Modificar Factura';
@@ -1322,11 +1530,9 @@
       document.getElementById('editInvoiceModal').classList.add('hidden');
     }
 
-    function handleSaveInvoice(e) {
+    async function handleSaveInvoice(e) {
       e.preventDefault();
-      const db = getDB();
-      const idVal = document.getElementById('editInvoiceId').value;
-      const id = idVal ? parseInt(idVal, 10) : Date.now();
+      const id = document.getElementById('editInvoiceId').value.trim();
 
       const invoiceData = {
         id,
@@ -1340,48 +1546,30 @@
         irpfRate: parseFloat(document.getElementById('editIrpfRate').value) || 0
       };
 
-      const existingIdx = db.invoices.findIndex(i => i.id === id);
-      if (existingIdx >= 0) {
-        db.invoices[existingIdx] = invoiceData;
-        db.auditLogs.unshift({
-          time: new Date().toISOString().replace('T', ' ').substring(0, 19),
-          event: 'INVOICE_MODIFIED',
-          user: currentUser.email,
-          ip: '88.12.45.190',
-          details: `Factura ${invoiceData.number} actualizada`
+      try {
+        await apiFetch('invoices.php', {
+          method: 'POST',
+          body: JSON.stringify(invoiceData)
         });
-      } else {
-        db.invoices.unshift(invoiceData);
-        db.auditLogs.unshift({
-          time: new Date().toISOString().replace('T', ' ').substring(0, 19),
-          event: 'INVOICE_CREATED',
-          user: currentUser.email,
-          ip: '88.12.45.190',
-          details: `Nueva factura ${invoiceData.number} registrada`
-        });
+        await loadServerData();
+        closeEditInvoiceModal();
+        refreshAllViews();
+      } catch (err) {
+        alert(err.message || 'Error al guardar la factura en la base de datos.');
       }
-
-      saveDB(db);
-      closeEditInvoiceModal();
-      refreshAllViews();
     }
 
-    function deleteInvoice(id) {
+    async function deleteInvoice(id) {
       if (!confirm('¿Seguro que deseas eliminar esta factura de la base de datos?')) return;
-      const db = getDB();
-      const inv = db.invoices.find(i => i.id === id);
-      db.invoices = db.invoices.filter(i => i.id !== id);
-      if (inv) {
-        db.auditLogs.unshift({
-          time: new Date().toISOString().replace('T', ' ').substring(0, 19),
-          event: 'INVOICE_DELETED',
-          user: currentUser.email,
-          ip: '88.12.45.190',
-          details: `Factura ${inv.number} eliminada`
+      try {
+        await apiFetch(`invoices.php?id=${encodeURIComponent(id)}`, {
+          method: 'DELETE'
         });
+        await loadServerData();
+        refreshAllViews();
+      } catch (err) {
+        alert(err.message || 'No se pudo eliminar la factura.');
       }
-      saveDB(db);
-      refreshAllViews();
     }
 
     // 8. SUBIDA Y EXTRACCIÓN CON PDF.JS
@@ -1424,15 +1612,12 @@
         pct.innerText = '70%';
         label.innerText = 'Extrayendo NIF, bases e impuestos con IA...';
 
-        setTimeout(() => {
+        setTimeout(async () => {
           fill.style.width = '100%';
           pct.innerText = '100%';
           label.innerText = '¡Factura procesada con éxito!';
 
-          // Inserción de la factura extraída
-          const db = getDB();
           const newInv = {
-            id: Date.now(),
             type: 'INGRESO',
             number: `F-EXTR-${Math.floor(100 + Math.random() * 900)}`,
             date: new Date().toISOString().split('T')[0],
@@ -1443,15 +1628,15 @@
             irpfRate: 15
           };
 
-          db.invoices.unshift(newInv);
-          db.auditLogs.unshift({
-            time: new Date().toISOString().replace('T', ' ').substring(0, 19),
-            event: 'FILE_EXTRACTED_OCR',
-            user: currentUser.email,
-            ip: '88.12.45.190',
-            details: `Archivo ${file.name} procesado y destruido tras extracción`
-          });
-          saveDB(db);
+          try {
+            await apiFetch('invoices.php', {
+              method: 'POST',
+              body: JSON.stringify(newInv)
+            });
+            await loadServerData();
+          } catch (err) {
+            console.error(err);
+          }
 
           setTimeout(() => {
             closeUploadModal();
@@ -1645,41 +1830,41 @@
       Si tienes una pregunta sobre un cliente específico, un modelo tributario o cómo justificar una factura ante una inspección de la AEAT, indícamelo y te daré el desglose con su base jurídica.`;
     }
 
-    // 11. PANEL DE ADMINISTRACIÓN Y BACKUPS
+    // 11. PANEL DE ADMINISTRACIÓN Y BACKUPS (SOLO SUPERADMIN)
     function renderAdminTables() {
-      const db = getDB();
+      if (!currentUser || currentUser.role !== 'admin') return;
 
-      // Usuarios
+      // Usuarios reales desde MariaDB
       const userTbody = document.getElementById('adminUsersTable');
       if (userTbody) {
         userTbody.innerHTML = '';
-        db.users.forEach(u => {
+        adminUsersCache.forEach(u => {
           userTbody.innerHTML += `
             <tr class="hover:bg-slate-800/40">
-              <td class="py-2.5 px-3 font-medium text-white">${u.name}</td>
-              <td class="py-2.5 px-3 text-slate-400 font-mono">${u.email}</td>
-              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.role==='admin'?'bg-purple-950 text-purple-300 border border-purple-800':'bg-blue-950 text-blue-300 border border-blue-800'}">${u.role}</span></td>
-              <td class="py-2.5 px-3 text-slate-400">${u.company}</td>
+              <td class="py-2.5 px-3 font-medium text-white">${escapeHtml(u.name)}</td>
+              <td class="py-2.5 px-3 text-slate-400 font-mono">${escapeHtml(u.email)}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.role==='admin'?'bg-purple-950 text-purple-300 border border-purple-800':'bg-blue-950 text-blue-300 border border-blue-800'}">${escapeHtml(u.role)}</span></td>
+              <td class="py-2.5 px-3 text-slate-400">${escapeHtml(u.company)}</td>
               <td class="py-2.5 px-3 text-right">
-                <span class="text-[10px] text-emerald-400 font-bold">Activo</span>
+                <span class="text-[10px] text-emerald-400 font-bold">${u.is_active ? 'Activo' : 'Inactivo'}</span>
               </td>
             </tr>
           `;
         });
       }
 
-      // Logs
+      // Logs reales desde MariaDB
       const auditTbody = document.getElementById('adminAuditTable');
       if (auditTbody) {
         auditTbody.innerHTML = '';
-        db.auditLogs.slice(0, 8).forEach(l => {
+        adminLogsCache.slice(0, 15).forEach(l => {
           auditTbody.innerHTML += `
             <tr class="hover:bg-slate-800/40">
-              <td class="py-2 px-3 text-slate-500">${l.time}</td>
-              <td class="py-2 px-3 font-bold text-blue-400">${l.event}</td>
-              <td class="py-2 px-3">${l.user}</td>
-              <td class="py-2 px-3 text-slate-400">${l.ip}</td>
-              <td class="py-2 px-3 text-slate-400 truncate max-w-xs">${l.details}</td>
+              <td class="py-2 px-3 text-slate-500">${escapeHtml(l.time)}</td>
+              <td class="py-2 px-3 font-bold text-blue-400">${escapeHtml(l.event)}</td>
+              <td class="py-2 px-3">${escapeHtml(l.user)}</td>
+              <td class="py-2 px-3 text-slate-400">${escapeHtml(l.ip)}</td>
+              <td class="py-2 px-3 text-slate-400 truncate max-w-xs">${escapeHtml(l.details)}</td>
             </tr>
           `;
         });

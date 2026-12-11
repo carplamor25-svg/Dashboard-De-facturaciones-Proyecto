@@ -10,6 +10,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Cloudflare Turnstile -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
   <script>
     tailwind.config = {
@@ -63,7 +65,7 @@
           <label class="block font-semibold text-slate-300 mb-1">Correo Electrónico</label>
           <div class="relative">
             <i data-lucide="at-sign" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3"></i>
-            <input type="email" id="loginEmail" required value="carplamor25@iesfidiana.es" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+            <input type="email" id="loginEmail" required autocomplete="email" placeholder="nombre@tuempresa.es" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500">
           </div>
         </div>
 
@@ -71,9 +73,11 @@
           <label class="block font-semibold text-slate-300 mb-1">Contraseña</label>
           <div class="relative">
             <i data-lucide="lock" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3"></i>
-            <input type="password" id="loginPassword" required value="Motosierra@27" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500">
           </div>
         </div>
+
+        <div id="turnstileWidgetBox" class="flex justify-center py-1"></div>
 
         <div id="loginErrorMsg" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2">
           <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
@@ -86,23 +90,12 @@
         </button>
       </form>
 
-      <!-- Accesos Directos de Demostración -->
       <div class="mt-6 pt-5 border-t border-slate-800 text-center">
-        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-2.5">Acceso por Licencia:</span>
-        <div class="grid grid-cols-2 gap-2 text-[11px]">
-          <button onclick="fillBasContLogin('admin')" class="p-2 rounded-xl bg-purple-950/50 text-purple-300 border border-purple-800/80 font-bold hover:bg-purple-900/60 transition-colors">
-            👑 SuperAdmin (Carlos)
-          </button>
-          <button onclick="fillBasContLogin('company_pro')" class="p-2 rounded-xl bg-indigo-950/50 text-indigo-300 border border-indigo-800/80 font-bold hover:bg-indigo-900/60 transition-colors">
-            🏢 Empresa (Plan Pro)
-          </button>
-        </div>
+        <a href="../app/?mode=register" class="text-xs font-semibold text-purple-400 hover:text-purple-300 transition-colors">
+          ¿No tienes cuenta? Regístrate aquí
+        </a>
 
-        <button onclick="fillBasContLogin('employee_blocked')" class="w-full mt-2 p-1.5 rounded-xl bg-slate-800/60 text-slate-400 border border-slate-700 text-[10px] hover:text-white transition-colors">
-          🚫 Probar Intento sin Plan Pro (Simular Bloqueo)
-        </button>
-
-        <div class="mt-5 flex items-center justify-center space-x-4 text-xs text-slate-400">
+        <div class="mt-4 flex items-center justify-center space-x-4 text-xs text-slate-400">
           <a href="../" class="hover:text-white transition-colors flex items-center space-x-1">
             <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
             <span>Portada</span>
@@ -435,7 +428,7 @@
 
         <div>
           <label class="block text-slate-400 mb-1 font-semibold">Contraseña Inicial</label>
-          <input type="password" id="newUserPass" required placeholder="••••••••••••" value="Motosierra@27" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none">
+          <input type="password" id="newUserPass" required placeholder="••••••••••••" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none">
         </div>
 
         <div>
@@ -510,11 +503,7 @@
     const BASCONT_DB_KEY = 'BASCONT_DATABASE_V1';
 
     const defaultBasContData = {
-      users: [
-        { id: 1, name: 'Carlos Plata Morán', email: 'carplamor25@iesfidiana.es', pass: 'Motosierra@27', role: 'SuperAdmin', company: 'Global (Todas)', permissions: 'ALL_PRIVILEGES', status: 'Activo' },
-        { id: 2, name: 'Carlos Vega Morán', email: 'empresa@estudiovega.es', pass: 'Motosierra@27', role: 'Company Admin (Pro)', company: 'Estudio Creativo Vega SL', permissions: 'CRUD (Facturas, Impuestos)', status: 'Activo' },
-        { id: 3, name: 'Laura Gómez Sanz', email: 'empleado@estudiovega.es', pass: 'Motosierra@27', role: 'Employee', company: 'Estudio Creativo Vega SL', permissions: 'SELECT ONLY', status: 'Activo' }
-      ],
+      users: [],
       tables: [
         {
           name: 'invoices (Facturas)',
@@ -557,59 +546,73 @@
     }
 
     let currentBasContUser = null;
+    let turnstileSiteKey = '';
+    let turnstileWidgetId = null;
 
-    function checkBasContAuth() {
-      const stored = localStorage.getItem('BASCONT_CURRENT_USER') || localStorage.getItem('DASHBOARD_CURRENT_USER');
-      if (stored) {
-        const u = JSON.parse(stored);
-        // Regla: Carlos (admin) O empresa con Plan Pro
-        if (u.role === 'admin' || u.role === 'company_admin' || u.email === 'carplamor25@iesfidiana.es' || u.email === 'empresa@estudiovega.es') {
-          currentBasContUser = u;
+    async function initTurnstileBasCont() {
+      try {
+        const res = await fetch('../api/public-config.php', { credentials: 'same-origin' });
+        const cfg = await res.json();
+        if (cfg.turnstileEnabled && cfg.turnstileSiteKey) {
+          turnstileSiteKey = cfg.turnstileSiteKey;
+          const renderBox = () => {
+            if (typeof window.turnstile !== 'undefined' && turnstileWidgetId === null) {
+              turnstileWidgetId = window.turnstile.render('#turnstileWidgetBox', { sitekey: turnstileSiteKey, theme: 'dark' });
+            } else if (typeof window.turnstile === 'undefined') {
+              setTimeout(renderBox, 250);
+            }
+          };
+          renderBox();
+        }
+      } catch { /* sin turnstile */ }
+    }
+
+    async function checkBasContAuth() {
+      await initTurnstileBasCont();
+      try {
+        const res = await fetch('../api/me.php', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (data.authenticated && data.user && (data.user.role === 'admin' || data.user.role === 'company_admin')) {
+          currentBasContUser = data.user;
           showBasContApp();
           return;
         }
-      }
+      } catch { /* sin sesión activa */ }
       document.getElementById('authScreen').classList.remove('hidden');
       document.getElementById('mainBasContApp').classList.add('hidden');
     }
 
-    function handleBasContLogin(e) {
+    async function handleBasContLogin(e) {
       e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-      const pass = document.getElementById('loginPassword').value.trim();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const turnstileToken = (turnstileWidgetId !== null && typeof window.turnstile !== 'undefined')
+        ? (window.turnstile.getResponse(turnstileWidgetId) || '') : '';
 
-      // Validación estricta: Carlos O Empresa Pro
-      if (email === 'carplamor25@iesfidiana.es' && pass === 'Motosierra@27') {
-        currentBasContUser = { name: 'Carlos Plata Morán', email, role: 'admin', isPro: true };
-        localStorage.setItem('BASCONT_CURRENT_USER', JSON.stringify(currentBasContUser));
+      try {
+        const res = await fetch('../api/login.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, turnstileToken })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.message || 'Credenciales incorrectas.');
+        if (data.user.role !== 'admin' && data.user.role !== 'company_admin') {
+          throw new Error('Acceso Denegado: BasCont requiere rol Empresa (Plan Pro) o Administrador.');
+        }
+        currentBasContUser = data.user;
+        document.getElementById('loginErrorMsg').classList.add('hidden');
         showBasContApp();
-      } else if (email === 'empresa@estudiovega.es' && pass === 'Motosierra@27') {
-        currentBasContUser = { name: 'Carlos Vega Morán', email, role: 'company_admin', isPro: true };
-        localStorage.setItem('BASCONT_CURRENT_USER', JSON.stringify(currentBasContUser));
-        showBasContApp();
-      } else if (email === 'empleado@estudiovega.es') {
-        document.getElementById('loginErrorText').innerText = 'Acceso Denegado: BasCont requiere Plan Pro (80€/mes o 200€ instalación) o credencial SuperAdmin.';
+      } catch (err) {
+        document.getElementById('loginErrorText').innerText = err.message || 'Credenciales no autorizadas en BasCont.';
         document.getElementById('loginErrorMsg').classList.remove('hidden');
-      } else {
-        document.getElementById('loginErrorText').innerText = 'Credenciales no autorizadas en BasCont.';
-        document.getElementById('loginErrorMsg').classList.remove('hidden');
+        if (turnstileWidgetId !== null && typeof window.turnstile !== 'undefined') window.turnstile.reset(turnstileWidgetId);
       }
     }
 
-    function fillBasContLogin(type) {
-      if (type === 'admin') {
-        document.getElementById('loginEmail').value = 'carplamor25@iesfidiana.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      } else if (type === 'company_pro') {
-        document.getElementById('loginEmail').value = 'empresa@estudiovega.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      } else {
-        document.getElementById('loginEmail').value = 'empleado@estudiovega.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      }
-    }
-
-    function logoutBasCont() {
+    async function logoutBasCont() {
+      try { await fetch('../api/logout.php', { method: 'POST', credentials: 'same-origin' }); } catch {}
       localStorage.removeItem('BASCONT_CURRENT_USER');
       location.reload();
     }
@@ -618,11 +621,11 @@
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('mainBasContApp').classList.remove('hidden');
 
-      const isSuper = currentBasContUser.email === 'carplamor25@iesfidiana.es' || currentBasContUser.role === 'admin';
+      const isSuper = currentBasContUser.role === 'admin';
       document.getElementById('userRoleBadge').innerText = isSuper ? 'SuperAdmin Supremo' : 'Empresa Plan Pro';
       document.getElementById('currentScopeLabel').innerText = isSuper
         ? 'Ámbito: Control Supremo Multi-Tenant (Acceso a Todas las Bases de Datos)'
-        : 'Ámbito: Base de Datos de Estudio Creativo Vega SL (Plan Pro)';
+        : `Ámbito: Base de Datos de ${currentBasContUser.company || 'Tu Empresa'} (Plan Pro)`;
 
       renderBasContViews();
       lucide.createIcons();
@@ -661,7 +664,7 @@
           <td class="py-3 px-4 font-mono text-[11px] text-purple-400">${u.permissions}</td>
           <td class="py-3 px-4"><span class="text-emerald-400 font-bold text-[10px]">Activo</span></td>
           <td class="py-3 px-4 text-center">
-            ${u.email !== 'carplamor25@iesfidiana.es' ? `
+            ${u.role !== 'SuperAdmin' && u.role !== 'admin' ? `
               <button onclick="deleteBasContUser(${u.id})" class="p-1 rounded bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition-colors" title="Eliminar">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
@@ -729,7 +732,7 @@
         email,
         pass,
         role: role.toUpperCase(),
-        company: currentBasContUser.email === 'carplamor25@iesfidiana.es' ? 'Global / Asignada' : 'Estudio Creativo Vega SL',
+        company: currentBasContUser.role === 'admin' ? 'Global / Asignada' : (currentBasContUser.company || 'Mi Empresa'),
         permissions: perms.join(', ') || 'READ ONLY',
         status: 'Activo'
       });

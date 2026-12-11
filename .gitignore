@@ -10,6 +10,7 @@
 !.env.example
 token.env
 *.env
+api/config.php
 
 # Certificados y claves criptográficas privadas
 *.pem

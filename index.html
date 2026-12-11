@@ -303,12 +303,11 @@
             </div>
           </div>
 
-          <!-- Selector de Modo Rápido para Pruebas del Tribunal -->
+          <!-- Selector de Modo Rápido para Demostración Pública -->
           <div class="flex items-center space-x-2 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">
-            <span class="text-slate-500 px-2">Cambiar Rol:</span>
+            <span class="text-slate-500 px-2">Vista Demo:</span>
             <button onclick="loginAs('employee')" id="btnRoleEmp" class="px-3 py-1.5 rounded-lg transition-colors">Empleado</button>
             <button onclick="loginAs('company')" id="btnRoleCom" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white shadow-sm">Empresa</button>
-            <button onclick="loginAs('admin')" id="btnRoleAdm" class="px-3 py-1.5 rounded-lg transition-colors">Admin</button>
           </div>
         </div>
 
@@ -810,9 +809,9 @@
               <i data-lucide="linkedin" class="w-6 h-6"></i>
             </div>
             <h4 class="font-bold text-slate-900 dark:text-white text-base">Perfil Profesional</h4>
-            <p class="text-xs text-slate-500 mt-1">LinkedIn y Correo Institucional</p>
+            <p class="text-xs text-slate-500 mt-1">LinkedIn Profesional</p>
             <div class="text-xs text-slate-700 dark:text-slate-300 font-medium mt-4 truncate">
-              carplamor25@iesfidiana.es
+              Carlos Plata Morán · 2º DAW
             </div>
             <p class="text-xs text-slate-500 mt-2">Conéctate conmigo en LinkedIn para networking y oportunidades laborales.</p>
           </div>
@@ -940,7 +939,7 @@
           </div>
           
           <p class="text-[11px] text-slate-400 text-center mt-3">
-            🔒 Tratamiento confidencial conforme al RGPD · Destinatario oficial: <span class="font-mono text-slate-600 dark:text-slate-300">carplamor25@iesfidiana.es</span>
+            🔒 Tratamiento confidencial conforme al RGPD · Protección Cloudflare Turnstile
           </p>
         </div>
 
@@ -967,31 +966,21 @@
         </div>
       </div>
 
-      <!-- Formulario de Login -->
-      <form onsubmit="handleFormLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Correo Electrónico</label>
-          <input type="email" id="modalEmail" required value="carplamor25@iesfidiana.es" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Contraseña</label>
-          <input type="password" id="modalPassword" required value="Motosierra@27" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-
+      <!-- Formulario de Login / Acceso -->
+      <div class="space-y-3">
         <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 flex items-center space-x-2">
-          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
-          <span>Comprobación de pago activa: Plan Profesional verificado.</span>
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500 flex-shrink-0"></i>
+          <span>Acceso protegido con Cloudflare Turnstile y base de datos MariaDB.</span>
         </div>
 
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow transition-colors flex items-center justify-center space-x-2">
+        <a href="app/" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow transition-colors flex items-center justify-center space-x-2">
           <i data-lucide="log-in" class="w-4 h-4"></i>
-          <span>Entrar a la Aplicación Web (/app)</span>
-        </button>
+          <span>Iniciar Sesión (/app)</span>
+        </a>
 
-        <a href="app/" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-[11px] transition-colors flex items-center justify-center space-x-1.5">
-          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-          <span>Abrir entorno independiente de la App</span>
+        <a href="app/?mode=register" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition-colors flex items-center justify-center space-x-2">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>Crear Cuenta Nueva (Registro)</span>
         </a>
 
         <a href="correos_cor/" class="w-full py-2 rounded-xl bg-cyan-50 dark:bg-cyan-950/40 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/60 font-semibold text-[11px] transition-colors flex items-center justify-center space-x-1.5">
@@ -1009,20 +998,17 @@
             <span>Gestor (n8n Pro)</span>
           </a>
         </div>
-      </form>
+      </div>
 
-      <!-- Accesos Directos para Pruebas del Tribunal de 2º DAW -->
+      <!-- Vistas Rápidas de Demostración Pública (Sin Modo Admin) -->
       <div class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 text-center">
-        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-3">Accesos Directos de Demostración:</span>
-        <div class="grid grid-cols-3 gap-2 text-xs">
+        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-3">Vista Previa Interactiva:</span>
+        <div class="grid grid-cols-2 gap-2 text-xs">
           <button onclick="loginAs('employee'); closeLoginModal()" class="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-semibold hover:opacity-80">
-            Empleado
+            Vista Empleado
           </button>
           <button onclick="loginAs('company'); closeLoginModal()" class="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 font-semibold hover:opacity-80">
-            Empresa
-          </button>
-          <button onclick="loginAs('admin'); closeLoginModal()" class="p-2 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 font-semibold hover:opacity-80">
-            Admin
+            Vista Empresa
           </button>
         </div>
       </div>
@@ -1312,15 +1298,14 @@
       
       const btnEmp = document.getElementById('btnRoleEmp');
       const btnCom = document.getElementById('btnRoleCom');
-      const btnAdm = document.getElementById('btnRoleAdm');
       const roleBadge = document.getElementById('roleBadge');
       const uploadSec = document.getElementById('companyUploadSection');
       const empNotice = document.getElementById('employeeNotice');
       const userAndCompanyView = document.getElementById('viewUserAndCompany');
       const adminView = document.getElementById('viewAdminSection');
 
-      [btnEmp, btnCom, btnAdm].forEach(b => {
-        b.className = 'px-3 py-1.5 rounded-lg transition-colors';
+      [btnEmp, btnCom].forEach(b => {
+        if (b) b.className = 'px-3 py-1.5 rounded-lg transition-colors';
       });
 
       if (role === 'employee') {
@@ -1331,7 +1316,8 @@
         empNotice.classList.remove('hidden');
         userAndCompanyView.classList.remove('hidden');
         adminView.classList.add('hidden');
-      } else if (role === 'company') {
+      } else {
+        currentRole = 'company';
         btnCom.className = 'px-3 py-1.5 rounded-lg bg-blue-600 text-white shadow-sm';
         roleBadge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300';
         roleBadge.innerText = 'Vista Empresa (Gestor y Edición)';
@@ -1339,13 +1325,6 @@
         empNotice.classList.add('hidden');
         userAndCompanyView.classList.remove('hidden');
         adminView.classList.add('hidden');
-      } else if (role === 'admin') {
-        btnAdm.className = 'px-3 py-1.5 rounded-lg bg-purple-600 text-white shadow-sm';
-        roleBadge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-200';
-        roleBadge.innerText = 'Vista Administrador (Control Total)';
-        userAndCompanyView.classList.add('hidden');
-        adminView.classList.remove('hidden');
-        renderAuditLogs();
       }
 
       calculateDashboard();
@@ -1361,13 +1340,6 @@
 
     function handleFormLogin(e) {
       e.preventDefault();
-      const email = document.getElementById('modalEmail')?.value.trim() || 'carplamor25@iesfidiana.es';
-      const pass = document.getElementById('modalPassword')?.value.trim() || 'Motosierra@27';
-
-      // Guardar credenciales para sesión automática en el entorno web /app/
-      sessionStorage.setItem('pending_login_email', email);
-      sessionStorage.setItem('pending_login_pass', pass);
-
       closeLoginModal();
       window.location.href = 'app/';
     }
@@ -1505,7 +1477,7 @@
         } else if (cmd === '/consejo') {
           botMsg.innerHTML = `💡 <strong>CONSEJO FISCAL IA:</strong><br>Tienes 4.012,50 € de retenciones de IRPF soportadas del 15%. Asegúrate de deducirlas en el pago fraccionado o Modelo 200 de Sociedades.`;
         } else if (cmd === '/contacto') {
-          botMsg.innerHTML = `📞 <strong>CONTACTO CARLOS PLATA MORÁN:</strong><br>• Móvil/WhatsApp: +34 633 97 15 27<br>• Telegram: @carlos_plata<br>• Email: carplamor25@iesfidiana.es`;
+          botMsg.innerHTML = `📞 <strong>CONTACTO:</strong><br>• Móvil/WhatsApp: +34 633 97 15 27<br>• Telegram: @carlos_plata`;
         }
         
         chat.appendChild(botMsg);
@@ -1554,8 +1526,8 @@
       const subject = encodeURIComponent(`Consulta Dashboard Facturas - Plan: ${plan.toUpperCase()} - ${name}`);
       const body = encodeURIComponent(`Hola Carlos,\n\nMi nombre es ${name}.\nCorreo de contacto: ${email}\nTeléfono: ${phone || 'No indicado'}\nPlan de interés: ${plan}\n\nMensaje:\n${msg}\n\nQuedo a la espera de tu respuesta.`);
       
-      // Abre cliente de correo
-      window.location.href = `mailto:carplamor25@iesfidiana.es?cc=cpm4tic@gmail.com&subject=${subject}&body=${body}`;
+      // Abre cliente de correo sin exponer credenciales personales en el login
+      window.location.href = `mailto:contacto@dashboardfacturas.es?subject=${subject}&body=${body}`;
     }
 
     // Toggle Modo Oscuro

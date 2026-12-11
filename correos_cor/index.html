@@ -10,6 +10,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Cloudflare Turnstile -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
   <script>
     tailwind.config = {
@@ -71,7 +73,7 @@
           <label class="block font-semibold text-slate-300 mb-1">Correo Electrónico Autorizado</label>
           <div class="relative">
             <i data-lucide="at-sign" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3"></i>
-            <input type="email" id="loginEmail" required value="carplamor25@iesfidiana.es" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            <input type="email" id="loginEmail" required autocomplete="email" placeholder="nombre@tuempresa.es" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500">
           </div>
         </div>
 
@@ -79,19 +81,21 @@
           <label class="block font-semibold text-slate-300 mb-1">Contraseña de Acceso</label>
           <div class="relative">
             <i data-lucide="lock" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3"></i>
-            <input type="password" id="loginPassword" required value="Motosierra@27" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500">
           </div>
         </div>
+
+        <div id="turnstileWidgetBox" class="flex justify-center py-1"></div>
 
         <!-- Indicador de Ciberseguridad -->
         <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60 text-[11px] text-slate-400 flex items-center space-x-2">
           <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
-          <span>Autenticación cifrada, hash Argon2id y control de sesión estricto.</span>
+          <span>Autenticación cifrada, hash Argon2id y protección Cloudflare Turnstile.</span>
         </div>
 
         <div id="loginErrorMsg" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2">
           <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
-          <span>Credenciales incorrectas o sin permisos en este buzón.</span>
+          <span id="loginErrorText">Credenciales incorrectas o sin permisos en este buzón.</span>
         </div>
 
         <button type="submit" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center space-x-2">
@@ -100,22 +104,12 @@
         </button>
       </form>
 
-      <!-- Accesos Directos de Demostración para 2º DAW -->
       <div class="mt-6 pt-5 border-t border-slate-800 text-center">
-        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-2.5">Acceso Rápido por Rol:</span>
-        <div class="grid grid-cols-3 gap-2 text-[11px]">
-          <button onclick="fillCorreosLogin('admin')" class="p-2 rounded-xl bg-purple-950/50 text-purple-300 border border-purple-800/80 font-bold hover:bg-purple-900/60 transition-colors">
-            👑 SuperAdmin
-          </button>
-          <button onclick="fillCorreosLogin('company')" class="p-2 rounded-xl bg-cyan-950/50 text-cyan-300 border border-cyan-800/80 font-bold hover:bg-cyan-900/60 transition-colors">
-            🏢 Empresa Vega
-          </button>
-          <button onclick="fillCorreosLogin('employee')" class="p-2 rounded-xl bg-amber-950/50 text-amber-300 border border-amber-800/80 font-bold hover:bg-amber-900/60 transition-colors">
-            👤 Empleado
-          </button>
-        </div>
+        <a href="../app/?mode=register" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors">
+          ¿No tienes cuenta? Regístrate aquí
+        </a>
 
-        <div class="mt-5 flex items-center justify-center space-x-4 text-xs text-slate-400">
+        <div class="mt-4 flex items-center justify-center space-x-4 text-xs text-slate-400">
           <a href="../" class="hover:text-white transition-colors flex items-center space-x-1">
             <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
             <span>Portada Principal</span>
@@ -761,11 +755,7 @@ Departamento de Facturación · Estudio Creativo Vega SL</textarea>
 
     // Base de datos de partida (Estudio Creativo Vega SL)
     const initialCorreosData = {
-      users: [
-        { email: 'carplamor25@iesfidiana.es', pass: 'Motosierra@27', role: 'admin', name: 'Carlos Plata Morán' },
-        { email: 'empresa@estudiovega.es', pass: 'Motosierra@27', role: 'company_admin', name: 'Carlos Vega Morán' },
-        { email: 'empleado@estudiovega.es', pass: 'Motosierra@27', role: 'employee', name: 'Laura Gómez Sanz' }
-      ],
+      users: [],
       accounts: [
         { id: 1, email: 'facturas@estudiovega.es', name: 'Buzón Central de Facturas', host: 'imap.estudiovega.es', port: 993, ssl: true, status: 'Conectado', syncTime: 'Hace 2 min' },
         { id: 2, email: 'administracion@estudiovega.es', name: 'Administración y Contabilidad', host: 'imap.estudiovega.es', port: 993, ssl: true, status: 'Conectado', syncTime: 'Hace 5 min' },
@@ -891,7 +881,7 @@ Le remitimos la factura por el alquiler de puesto fijo en nuestro espacio de cow
         }
       ],
       auditLogs: [
-        { time: new Date().toISOString().replace('T', ' ').substring(0, 19), event: 'CORREOS_STARTUP', user: 'carplamor25@iesfidiana.es', ip: '88.12.45.190', details: 'Inicio seguro de sesión en Correos_cor' }
+        { time: new Date().toISOString().replace('T', ' ').substring(0, 19), event: 'CORREOS_STARTUP', user: 'sistema', ip: '127.0.0.1', details: 'Inicio seguro de sesión en Correos_cor' }
       ]
     };
 
@@ -910,61 +900,68 @@ Le remitimos la factura por el alquiler de puesto fijo en nuestro espacio de cow
 
     // GESTIÓN DE SESIÓN
     let currentCorreosUser = null;
+    let turnstileWidgetId = null;
 
-    function checkCorreosAuth() {
-      // Si el usuario ya inició sesión previamente en Correos_cor o en la App general
-      const stored = localStorage.getItem('CORREOS_CURRENT_USER') || localStorage.getItem('DASHBOARD_CURRENT_USER');
-      if (stored) {
-        currentCorreosUser = JSON.parse(stored);
-        showCorreosApp();
-      } else {
-        document.getElementById('authScreen').classList.remove('hidden');
-        document.getElementById('mainCorreosApp').classList.add('hidden');
-      }
+    async function initTurnstileCorreos() {
+      try {
+        const res = await fetch('../api/public-config.php', { credentials: 'same-origin' });
+        const cfg = await res.json();
+        if (cfg.turnstileEnabled && cfg.turnstileSiteKey) {
+          const renderBox = () => {
+            if (typeof window.turnstile !== 'undefined' && turnstileWidgetId === null) {
+              turnstileWidgetId = window.turnstile.render('#turnstileWidgetBox', { sitekey: cfg.turnstileSiteKey, theme: 'dark' });
+            } else if (typeof window.turnstile === 'undefined') {
+              setTimeout(renderBox, 250);
+            }
+          };
+          renderBox();
+        }
+      } catch {}
     }
 
-    function handleCorreosLogin(e) {
+    async function checkCorreosAuth() {
+      await initTurnstileCorreos();
+      try {
+        const res = await fetch('../api/me.php', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (data.authenticated && data.user) {
+          currentCorreosUser = data.user;
+          showCorreosApp();
+          return;
+        }
+      } catch {}
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('mainCorreosApp').classList.add('hidden');
+    }
+
+    async function handleCorreosLogin(e) {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim();
-      const pass = document.getElementById('loginPassword').value.trim();
-      const db = getCorreosDB();
+      const password = document.getElementById('loginPassword').value;
+      const turnstileToken = (turnstileWidgetId !== null && typeof window.turnstile !== 'undefined')
+        ? (window.turnstile.getResponse(turnstileWidgetId) || '') : '';
 
-      const user = db.users.find(u => u.email.toLowerCase() === email.toLowerCase());
-
-      if (user && user.pass === pass) {
-        currentCorreosUser = user;
-        localStorage.setItem('CORREOS_CURRENT_USER', JSON.stringify(user));
-        
-        db.auditLogs.unshift({
-          time: new Date().toISOString().replace('T', ' ').substring(0, 19),
-          event: 'AUTH_SUCCESS_LOGIN',
-          user: user.email,
-          ip: '88.12.45.190',
-          details: `Acceso autorizado con rol: ${user.role}`
+      try {
+        const res = await fetch('../api/login.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, turnstileToken })
         });
-        saveCorreosDB(db);
-
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.message || 'Credenciales incorrectas.');
+        currentCorreosUser = data.user;
         document.getElementById('loginErrorMsg').classList.add('hidden');
         showCorreosApp();
-      } else {
+      } catch (err) {
+        document.getElementById('loginErrorText').innerText = err.message || 'Credenciales incorrectas.';
         document.getElementById('loginErrorMsg').classList.remove('hidden');
+        if (turnstileWidgetId !== null && typeof window.turnstile !== 'undefined') window.turnstile.reset(turnstileWidgetId);
       }
     }
 
-    function fillCorreosLogin(role) {
-      if (role === 'admin') {
-        document.getElementById('loginEmail').value = 'carplamor25@iesfidiana.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      } else if (role === 'company') {
-        document.getElementById('loginEmail').value = 'empresa@estudiovega.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      } else if (role === 'employee') {
-        document.getElementById('loginEmail').value = 'empleado@estudiovega.es';
-        document.getElementById('loginPassword').value = 'Motosierra@27';
-      }
-    }
-
-    function logoutCorreos() {
+    async function logoutCorreos() {
+      try { await fetch('../api/logout.php', { method: 'POST', credentials: 'same-origin' }); } catch {}
       localStorage.removeItem('CORREOS_CURRENT_USER');
       location.reload();
     }

@@ -1,0 +1,301 @@
+<?php
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'secure'   => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
+function sendJson(int $status, array $payload): void
+{
+    http_response_code($status);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+function getAppConfig(): array
+{
+    static $cfg = null;
+    if ($cfg !== null) {
+        return $cfg;
+    }
+
+    $configPath = __DIR__ . '/config.php';
+    if (!file_exists($configPath)) {
+        sendJson(503, [
+            'ok'      => false,
+            'code'    => 'CONFIG_MISSING',
+            'message' => 'Falta configurar api/config.php en Plesk con la base de datos MariaDB y Cloudflare Turnstile.',
+        ]);
+    }
+
+    $loaded = require $configPath;
+    if (!is_array($loaded)) {
+        sendJson(500, [
+            'ok'      => false,
+            'code'    => 'CONFIG_INVALID',
+            'message' => 'El archivo api/config.php no devuelve un array válido.',
+        ]);
+    }
+
+    $cfg = $loaded;
+    return $cfg;
+}
+
+function getOptionalAppConfig(): ?array
+{
+    $configPath = __DIR__ . '/config.php';
+    if (!file_exists($configPath)) {
+        return null;
+    }
+    $loaded = require $configPath;
+    return is_array($loaded) ? $loaded : null;
+}
+
+function getDbConnection(): PDO
+{
+    static $pdo = null;
+    if ($pdo !== null) {
+        return $pdo;
+    }
+
+    $cfg = getAppConfig();
+    $host = $cfg['db_host'] ?? 'localhost';
+    $port = (int)($cfg['db_port'] ?? 3306);
+    $name = $cfg['db_name'] ?? '';
+    $user = $cfg['db_user'] ?? '';
+    $pass = $cfg['db_pass'] ?? '';
+
+    if ($name === '' || $name === 'TU_BASE_DE_DATOS' || $user === '') {
+        sendJson(503, [
+            'ok'      => false,
+            'code'    => 'DB_NOT_CONFIGURED',
+            'message' => 'Configura db_name, db_user y db_pass reales en api/config.php.',
+        ]);
+    }
+
+    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $host, $port, $name);
+    try {
+        $pdo = new PDO($dsn, $user, $pass, [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+        ]);
+    } catch (PDOException $e) {
+        sendJson(503, [
+            'ok'      => false,
+            'code'    => 'DB_CONNECTION_ERROR',
+            'message' => 'No se pudo conectar a MariaDB. Revisa api/config.php en Plesk.',
+        ]);
+    }
+
+    return $pdo;
+}
+
+function getJsonBody(): array
+{
+    $raw = file_get_contents('php://input');
+    if ($raw === false || trim($raw) === '') {
+        return [];
+    }
+    $data = json_decode($raw, true);
+    if (!is_array($data)) {
+        sendJson(400, ['ok' => false, 'message' => 'JSON inválido en la petición.']);
+    }
+    return $data;
+}
+
+function generateUuidV4(): string
+{
+    $data = random_bytes(16);
+    $data[6] = chr((ord($data[6]) & 0x0f) | 0x40);
+    $data[8] = chr((ord($data[8]) & 0x3f) | 0x80);
+    return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
+}
+
+function getClientIp(): string
+{
+    $candidates = [
+        $_SERVER['HTTP_CF_CONNECTING_IP'] ?? null,
+        $_SERVER['HTTP_X_FORWARDED_FOR'] ?? null,
+        $_SERVER['REMOTE_ADDR'] ?? null,
+    ];
+    foreach ($candidates as $ip) {
+        if (!$ip) {
+            continue;
+        }
+        $first = trim(explode(',', $ip)[0]);
+        if (filter_var($first, FILTER_VALIDATE_IP)) {
+            return $first;
+        }
+    }
+    return '0.0.0.0';
+}
+
+function isTurnstileConfigured(array $cfg): bool
+{
+    $site = trim((string)($cfg['turnstile_site_key'] ?? ''));
+    $secret = trim((string)($cfg['turnstile_secret_key'] ?? ''));
+    return $site !== '' && $secret !== '' && !str_starts_with($site, 'TU_') && !str_starts_with($secret, 'TU_');
+}
+
+function verifyTurnstileToken(?string $token): void
+{
+    $cfg = getAppConfig();
+    if (!isTurnstileConfigured($cfg)) {
+        return;
+    }
+
+    $token = trim((string)$token);
+    if ($token === '') {
+        sendJson(400, [
+            'ok'      => false,
+            'code'    => 'TURNSTILE_REQUIRED',
+            'message' => 'Completa la verificación de seguridad de Cloudflare Turnstile.',
+        ]);
+    }
+
+    $postFields = http_build_query([
+        'secret'   => $cfg['turnstile_secret_key'],
+        'response' => $token,
+        'remoteip' => getClientIp(),
+    ]);
+
+    $responseBody = false;
+    if (function_exists('curl_init')) {
+        $ch = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $postFields,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/x-www-form-urlencoded'],
+        ]);
+        $responseBody = curl_exec($ch);
+        curl_close($ch);
+    } else {
+        $ctx = stream_context_create([
+            'http' => [
+                'method'  => 'POST',
+                'header'  => "Content-Type: application/x-www-form-urlencoded\r\n",
+                'content' => $postFields,
+                'timeout' => 8,
+            ],
+        ]);
+        $responseBody = @file_get_contents('https://challenges.cloudflare.com/turnstile/v0/siteverify', false, $ctx);
+    }
+
+    if ($responseBody === false) {
+        sendJson(502, [
+            'ok'      => false,
+            'code'    => 'TURNSTILE_UNREACHABLE',
+            'message' => 'No se pudo validar el captcha con Cloudflare.',
+        ]);
+    }
+
+    $result = json_decode($responseBody, true);
+    if (!is_array($result) || empty($result['success'])) {
+        sendJson(403, [
+            'ok'      => false,
+            'code'    => 'TURNSTILE_FAILED',
+            'message' => 'Verificación de Cloudflare Turnstile rechazada o caducada. Vuelve a intentarlo.',
+        ]);
+    }
+}
+
+function encryptField(string $plaintext): string
+{
+    $cfg = getAppConfig();
+    $keyRaw = (string)($cfg['encryption_key'] ?? 'default-key');
+    $key = hash('sha256', $keyRaw, true);
+    $iv = random_bytes(16);
+    $cipher = openssl_encrypt($plaintext, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv);
+    if ($cipher === false) {
+        return base64_encode($plaintext);
+    }
+    return base64_encode($iv . $cipher);
+}
+
+function hashPasswordSecure(string $password): string
+{
+    if (defined('PASSWORD_ARGON2ID')) {
+        return password_hash($password, PASSWORD_ARGON2ID);
+    }
+    return password_hash($password, PASSWORD_DEFAULT);
+}
+
+function logAuditEvent(PDO $pdo, ?string $orgId, ?string $userId, string $eventType, array $details = []): void
+{
+    try {
+        $stmt = $pdo->prepare(
+            'INSERT INTO `audit_logs` (`id`, `organization_id`, `user_id`, `event_type`, `ip_address`, `user_agent`, `country_code`, `details`)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            generateUuidV4(),
+            $orgId,
+            $userId,
+            $eventType,
+            getClientIp(),
+            substr((string)($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown'), 0, 500),
+            substr((string)($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''), 0, 5) ?: null,
+            json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        ]);
+    } catch (Throwable $e) {
+        // No interrumpir flujo principal si falla auditoría secundaria
+    }
+}
+
+function requireAuthenticatedUser(): array
+{
+    if (empty($_SESSION['user_id'])) {
+        sendJson(401, [
+            'ok'      => false,
+            'code'    => 'UNAUTHORIZED',
+            'message' => 'Debes iniciar sesión para continuar.',
+        ]);
+    }
+
+    $pdo = getDbConnection();
+    $stmt = $pdo->prepare(
+        'SELECT u.id, u.organization_id, u.email, u.full_name, u.is_active,
+                o.fiscal_name, o.current_plan_id,
+                COALESCE(
+                    (SELECT ur.role FROM user_roles ur WHERE ur.user_id = u.id
+                     ORDER BY FIELD(ur.role, "admin", "company_admin", "auditor", "employee", "user") LIMIT 1),
+                    "user"
+                ) AS role
+         FROM users u
+         INNER JOIN organizations o ON o.id = u.organization_id
+         WHERE u.id = ?
+         LIMIT 1'
+    );
+    $stmt->execute([$_SESSION['user_id']]);
+    $user = $stmt->fetch();
+
+    if (!$user || !(bool)$user['is_active']) {
+        $_SESSION = [];
+        session_destroy();
+        sendJson(401, ['ok' => false, 'message' => 'Sesión no válida o usuario desactivado.']);
+    }
+
+    $_SESSION['role'] = $user['role'];
+    $_SESSION['organization_id'] = $user['organization_id'];
+
+    return $user;
+}
