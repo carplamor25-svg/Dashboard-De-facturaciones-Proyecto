@@ -61,15 +61,7 @@
     setGoogTransCookie(lang);
     updateDocumentLanguage(lang);
     updateSwitcherButtons(lang);
-
-    const select = document.querySelector('.goog-te-combo');
-    if (select) {
-      select.value = lang;
-      select.dispatchEvent(new Event('change'));
-    } else if (lang === 'en') {
-      // Si aún no cargó el combo de Google, recargar aplicando la cookie
-      window.location.reload();
-    }
+    window.location.reload();
   }
 
   function updateSwitcherButtons(activeLang) {
@@ -97,12 +89,7 @@
       container.querySelectorAll('[data-lang-btn]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const target = btn.getAttribute('data-lang-btn');
-          if (target === 'es' && getSavedLang() === 'en') {
-            localStorage.setItem(LANG_KEY, 'es');
-            setGoogTransCookie('es');
-            updateDocumentLanguage('es');
-            window.location.reload();
-          } else {
+          if (target !== getSavedLang()) {
             applyGoogleLanguage(target);
           }
         });
