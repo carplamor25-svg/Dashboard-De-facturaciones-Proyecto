@@ -111,6 +111,9 @@
 
   function initializeGoogleTranslate() {
     if (!window.google || !window.google.translate) return;
+    if (window.__dashboardGoogleTranslateInitialized) return;
+    window.__dashboardGoogleTranslateInitialized = true;
+
     new window.google.translate.TranslateElement(
       {
         pageLanguage: 'es',
@@ -121,13 +124,20 @@
     );
 
     if (getSavedLang() === 'en') {
-      setTimeout(() => {
+      const startedAt = Date.now();
+      const trySetLanguage = () => {
         const select = document.querySelector('.goog-te-combo');
-        if (select && select.value !== 'en') {
+        if (select) {
           select.value = 'en';
-          select.dispatchEvent(new Event('change'));
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          return;
         }
-      }, 350);
+
+        if (Date.now() - startedAt < 8000) {
+          setTimeout(trySetLanguage, 100);
+        }
+      };
+      setTimeout(trySetLanguage, 100);
     }
   }
 
