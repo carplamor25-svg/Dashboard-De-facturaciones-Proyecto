@@ -138,3 +138,4 @@ if ($method === 'DELETE') {
 }
 
 sendJson(405, ['ok' => false, 'message' => 'Método no soportado.']);
+

@@ -21,3 +21,4 @@ sendJson(200, [
         'planId'  => $user['current_plan_id'],
     ],
 ]);
+

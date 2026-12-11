@@ -18,3 +18,4 @@ sendJson(200, [
     'turnstileEnabled' => $turnstileSiteKey !== '',
     'turnstileSiteKey' => $turnstileSiteKey,
 ]);
+

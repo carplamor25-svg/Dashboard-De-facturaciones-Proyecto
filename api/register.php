@@ -33,6 +33,11 @@ if (strlen($password) < 8) {
 }
 
 $pdo = getDbConnection();
+$cfg = getAppConfig();
+$configuredAdminEmail = strtolower(trim((string)($cfg['admin_email'] ?? '')));
+$assignedRole = ($configuredAdminEmail !== '' && $email === $configuredAdminEmail)
+    ? 'admin'
+    : 'company_admin';
 
 // Comprobar correo duplicado
 $check = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
@@ -91,16 +96,16 @@ try {
         'es',
     ]);
 
-    // Los nuevos usuarios siempre se registran como company_admin (nunca como admin)
+    // Los nuevos usuarios se registran como company_admin (salvo que coincida exactamente con admin_email en config.php)
     $stmtRole = $pdo->prepare(
         'INSERT INTO `user_roles` (`id`, `user_id`, `role`) VALUES (?, ?, ?)'
     );
-    $stmtRole->execute([$roleId, $userId, 'company_admin']);
+    $stmtRole->execute([$roleId, $userId, $assignedRole]);
 
     logAuditEvent($pdo, $orgId, $userId, 'REGISTER_SUCCESS', [
-        'email' => $email,
+        'email'   => $email,
         'company' => $companyName,
-        'role' => 'company_admin',
+        'role'    => $assignedRole,
     ]);
 
     $pdo->commit();
@@ -114,7 +119,7 @@ try {
 session_regenerate_id(true);
 $_SESSION['user_id']         = $userId;
 $_SESSION['organization_id'] = $orgId;
-$_SESSION['role']            = 'company_admin';
+$_SESSION['role']            = $assignedRole;
 
 sendJson(201, [
     'ok'   => true,
@@ -122,8 +127,9 @@ sendJson(201, [
         'id'      => $userId,
         'email'   => $email,
         'name'    => $fullName,
-        'role'    => 'company_admin',
+        'role'    => $assignedRole,
         'company' => $companyName,
         'planId'  => $planId,
     ],
 ]);
+

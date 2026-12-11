@@ -23,4 +23,9 @@ return [
 
     // Clave interna para cifrado de NIF/CIF en BD (cámbiala por una cadena aleatoria larga)
     'encryption_key' => 'CAMBIAR_POR_CLAVE_SECRETA_ALEATORIA_MIN_32_CHARS',
+
+    // Correo del único administrador (opcional): si pones aquí tu correo,
+    // al registrarte en /app/ recibirás automáticamente el rol 'admin'.
+    'admin_email' => '',
 ];
+

@@ -55,3 +55,4 @@ sendJson(200, [
     'users'     => $usersStmt->fetchAll(),
     'auditLogs' => $logs,
 ]);
+

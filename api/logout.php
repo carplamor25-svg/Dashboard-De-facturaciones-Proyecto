@@ -20,3 +20,4 @@ if (ini_get('session.use_cookies')) {
 session_destroy();
 
 sendJson(200, ['ok' => true]);
+
