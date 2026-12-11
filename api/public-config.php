@@ -9,10 +9,10 @@ $configured = $cfg !== null
     && $cfg['db_name'] !== 'TU_BASE_DE_DATOS';
 
 $turnstileSiteKey = ($cfg && isTurnstileConfigured($cfg))
-    ? (string)$cfg['turnstile_site_key']
+    ? trim((string)$cfg['turnstile_site_key'])
     : '';
 $recaptchaSiteKey = ($cfg && isRecaptchaConfigured($cfg))
-    ? (string)$cfg['recaptcha_site_key']
+    ? trim((string)$cfg['recaptcha_site_key'])
     : '';
 
 sendJson(200, [
