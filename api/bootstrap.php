@@ -89,22 +89,47 @@ function getDbConnection(): PDO
         ]);
     }
 
-    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $host, $port, $name);
-    try {
-        $pdo = new PDO($dsn, $user, $pass, [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES   => false,
-        ]);
-    } catch (PDOException $e) {
-        sendJson(503, [
-            'ok'      => false,
-            'code'    => 'DB_CONNECTION_ERROR',
-            'message' => 'No se pudo conectar a MariaDB. Revisa api/config.php en Plesk.',
-        ]);
+    $options = [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
+    ];
+
+    $hostsToTry = [$host];
+    if (strtolower($host) === 'localhost') {
+        $hostsToTry[] = '127.0.0.1';
+    } elseif ($host === '127.0.0.1') {
+        $hostsToTry[] = 'localhost';
     }
 
-    return $pdo;
+    $lastException = null;
+    foreach ($hostsToTry as $tryHost) {
+        $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $tryHost, $port, $name);
+        try {
+            $pdo = new PDO($dsn, $user, $pass, $options);
+            return $pdo;
+        } catch (PDOException $e) {
+            $lastException = $e;
+        }
+    }
+
+    $driverCode = (int)($lastException?->errorInfo[1] ?? 0);
+    $detail = 'No se pudo conectar a MariaDB. Revisa api/config.php en Plesk.';
+    if ($driverCode === 1045) {
+        $detail = 'Usuario o contraseña de MariaDB incorrectos en api/config.php (código 1045).';
+    } elseif ($driverCode === 1049) {
+        $detail = 'La base de datos indicada en db_name no existe en MariaDB (código 1049).';
+    } elseif ($driverCode === 1044) {
+        $detail = 'El usuario de MariaDB no tiene permisos sobre esa base de datos (código 1044).';
+    } elseif ($driverCode === 2002) {
+        $detail = 'No se encuentra el servidor MariaDB en db_host/db_port (código 2002).';
+    }
+
+    sendJson(503, [
+        'ok'      => false,
+        'code'    => 'DB_CONNECTION_ERROR',
+        'message' => $detail,
+    ]);
 }
 
 function getJsonBody(): array
