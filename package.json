@@ -1,0 +1,12 @@
+{
+  "name": "dashboard-facturas-static-assets",
+  "private": true,
+  "scripts": {
+    "build": "npm run build:css && npm run build:csp",
+    "build:css": "tailwindcss -c tailwind.config.cjs -i ./assets/tailwind.input.css -o ./assets/tailwind.css --minify",
+    "build:csp": "python scripts/build-csp.py"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

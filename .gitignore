@@ -24,11 +24,12 @@ id_rsa.pub
 
 # Dependencias de paquetes y builds
 node_modules/
+__pycache__/
+*.py[cod]
 dist/
 build/
 .next/
 out/
-package-lock.json
 
 # Almacenamiento temporal de facturas (efímero, destrucción garantizada)
 uploads/

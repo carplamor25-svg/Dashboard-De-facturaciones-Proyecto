@@ -66,3 +66,13 @@ Trabajo terminado/
 4. Pulsa **Save**. En menos de un minuto tu aplicación estará online en:
    👉 **`https://carplamor25-svg.github.io/Dashboard-De-facturaciones-Proyecto/`**
 
+## 🧰 CONSTRUIR RECURSOS DE PRODUCCIÓN
+Con Node.js y Python 3 instalados, ejecuta desde la raíz del proyecto:
+
+```powershell
+npm ci
+npm run build
+```
+
+El proceso genera el CSS Tailwind minificado en `assets/tailwind.css` y actualiza las hashes CSP de `.htaccess`. El generador falla si encuentra scripts o estilos inline en las páginas. `node_modules/` es solo para compilar; no se sube a Plesk.
+

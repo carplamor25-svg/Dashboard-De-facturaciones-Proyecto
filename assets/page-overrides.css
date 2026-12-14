@@ -1,0 +1,117 @@
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('./fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-latin.woff2') format('woff2');
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-mono-numbers {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-initial-50 {
+  width: 50%;
+}
+
+.progress-initial-65 {
+  width: 65%;
+}
+
+.client-progress {
+  display: block;
+  width: 100%;
+  height: 0.375rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 9999px;
+  appearance: none;
+  background: #1e293b;
+}
+
+.client-progress::-webkit-progress-bar {
+  border-radius: 9999px;
+  background: #1e293b;
+}
+
+.client-progress::-webkit-progress-value {
+  border-radius: 9999px;
+  background: linear-gradient(to right, #3b82f6, #4f46e5);
+}
+
+.client-progress::-moz-progress-bar {
+  border-radius: 9999px;
+  background: linear-gradient(to right, #3b82f6, #4f46e5);
+}
+
+.app-page .glass-effect {
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html.low-performance *,
+html.low-performance *::before,
+html.low-performance *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+html.low-performance .glass-effect,
+html.low-performance [class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+.correos-page .custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.correos-page .custom-scrollbar::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+.correos-page .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+
+.correos-page .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+@media print {
+  .app-page * {
+    visibility: hidden;
+  }
+
+  .app-page #printInvoiceArea,
+  .app-page #printInvoiceArea * {
+    visibility: visible;
+  }
+
+  .app-page #printInvoiceArea {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white;
+    color: black;
+  }
+}
