@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -357,6 +360,7 @@ function sendTwoFactorEmail(string $recipient, string $code): void
     $fromName = trim((string)($cfg['email_from_name'] ?? 'Dashboard Facturas'));
 
     if ($from === '' || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
+        unset($_SESSION['two_factor_pending']);
         sendJson(503, [
             'ok'      => false,
             'code'    => 'EMAIL_NOT_CONFIGURED',
@@ -378,7 +382,8 @@ function sendTwoFactorEmail(string $recipient, string $code): void
         'X-Mailer: PHP/' . PHP_VERSION,
     ];
 
-    if (!mail($recipient, $subject, $body, implode("\r\n", $headers))) {
+    if (!@mail($recipient, $subject, $body, implode("\r\n", $headers))) {
+        unset($_SESSION['two_factor_pending']);
         sendJson(502, [
             'ok'      => false,
             'code'    => 'EMAIL_SEND_FAILED',

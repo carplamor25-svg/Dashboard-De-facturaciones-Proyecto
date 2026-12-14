@@ -1012,11 +1012,15 @@
         },
         ...options
       });
+      const raw = await res.text();
       let data = {};
       try {
-        data = await res.json();
+        data = JSON.parse(raw);
       } catch {
-        data = { ok: false, message: 'Respuesta no válida del servidor PHP.' };
+        const err = new Error(`Respuesta no válida del servidor PHP (HTTP ${res.status}).`);
+        err.status = res.status;
+        err.code = 'INVALID_JSON';
+        throw err;
       }
       if (!res.ok || data.ok === false) {
         const err = new Error(data.message || `Error HTTP ${res.status}`);
