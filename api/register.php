@@ -17,19 +17,19 @@ $taxId       = strtoupper(trim((string)($body['taxId'] ?? '')));
 $email       = strtolower(trim((string)($body['email'] ?? '')));
 $password    = (string)($body['password'] ?? '');
 
-if (mb_strlen($fullName) < 2) {
+if (mb_strlen($fullName) < 2 || mb_strlen($fullName) > 80) {
     sendJson(400, ['ok' => false, 'message' => 'Introduce tu nombre completo.']);
 }
-if (mb_strlen($companyName) < 2) {
+if (mb_strlen($companyName) < 2 || mb_strlen($companyName) > 120) {
     sendJson(400, ['ok' => false, 'message' => 'Introduce el nombre de tu empresa o actividad autónoma.']);
 }
-if (mb_strlen($taxId) < 5) {
+if (mb_strlen($taxId) < 5 || mb_strlen($taxId) > 20 || !preg_match('/^[A-Z0-9-]+$/', $taxId)) {
     sendJson(400, ['ok' => false, 'message' => 'Introduce un NIF o CIF válido.']);
 }
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 120) {
     sendJson(400, ['ok' => false, 'message' => 'Introduce un correo electrónico válido.']);
 }
-if (strlen($password) < 8) {
+if (strlen($password) < 8 || strlen($password) > 128) {
     sendJson(400, ['ok' => false, 'message' => 'La contraseña debe tener al menos 8 caracteres.']);
 }
 
@@ -117,14 +117,10 @@ try {
     sendJson(500, ['ok' => false, 'message' => 'Error al guardar el registro en la base de datos.']);
 }
 
-session_regenerate_id(true);
-$_SESSION['user_id']         = $userId;
-$_SESSION['organization_id'] = $orgId;
-$_SESSION['role']            = $assignedRole;
-
 sendJson(201, [
-    'ok'   => true,
-    'user' => [
+    'ok'            => true,
+    'requiresLogin' => true,
+    'user'          => [
         'id'      => $userId,
         'email'   => $email,
         'name'    => $fullName,

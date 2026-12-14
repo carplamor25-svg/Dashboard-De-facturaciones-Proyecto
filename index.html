@@ -8,66 +8,16 @@
   <title>Dashboard de Facturaciones — Tus facturas, organizadas solas | Carlos Plata Morán</title>
   <meta name="description" content="Aplicación web y SaaS inteligente para digitalizar, organizar y auditar facturas y nóminas con IA local privada, borrado automático y cumplimiento fiscal español.">
   <meta name="author" content="Carlos Plata Morán">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="manifest" href="manifest.webmanifest">
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js para métricas dinámicas -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="assets/tailwind.css?v=20261214">
+  <script src="assets/vendor-lucide.min.js?v=0.468.0" defer></script>
   <script src="assets/i18n-local.js?v=20261211"></script>
   <link rel="stylesheet" href="assets/responsive.css?v=20261214">
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-              800: '#1e40af',
-              900: '#1e3a8a',
-            },
-            income: {
-              light: '#ecfdf5',
-              DEFAULT: '#10b981',
-              dark: '#047857',
-            },
-            expense: {
-              light: '#fef2f2',
-              DEFAULT: '#ef4444',
-              dark: '#b91c1c',
-            },
-            total: {
-              light: '#eff6ff',
-              DEFAULT: '#3b82f6',
-              dark: '#1d4ed8',
-            }
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    .font-mono-numbers { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-    .glass-effect {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
-    .dark .glass-effect {
-      background: rgba(15, 23, 42, 0.85);
-    }
-  </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
+  <div id="offlineIndicator" class="offline-indicator" role="status" aria-live="polite">Sin conexión: se está mostrando la versión guardada.</div>
 
   <!-- ========================================================================= -->
   <!-- NAVBAR PRINCIPAL                                                         -->
@@ -145,6 +95,7 @@
       <a href="#automatizacion">Automatización</a>
       <a href="#planes">Planes y Precios</a>
       <a href="#contacto">Contacto</a>
+      <div data-lang-switcher class="mobile-language-switcher"></div>
       <div class="mobile-menu-actions">
         <a href="correos_cor/">Correos_cor</a>
         <button type="button" onclick="openLoginModal()">Entrar a la App</button>
@@ -459,7 +410,7 @@
             </div>
 
             <!-- Tabla -->
-            <div class="overflow-x-auto">
+            <div class="desktop-invoices-table overflow-x-auto">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 font-semibold border-b border-slate-200 dark:border-slate-800">
                   <tr>
@@ -480,6 +431,7 @@
                 </tbody>
               </table>
             </div>
+            <div id="invoicesCards" class="invoice-cards" aria-label="Facturas procesadas"></div>
           </div>
         </div>
 
@@ -929,11 +881,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nombre Completo *</label>
-                  <input type="text" id="contactName" required placeholder="Tu nombre o empresa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <input type="text" id="contactName" required maxlength="80" autocomplete="name" placeholder="Tu nombre o empresa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                   <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Correo Electrónico *</label>
-                  <input type="email" id="contactEmail" required placeholder="tu-email@empresa.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <input type="email" id="contactEmail" required maxlength="120" autocomplete="email" placeholder="tu-email@empresa.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
               </div>
 
@@ -949,13 +901,13 @@
                 </div>
                 <div>
                   <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Teléfono / WhatsApp (Opcional)</label>
-                  <input type="tel" id="contactPhone" placeholder="+34 600 000 000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <input type="tel" id="contactPhone" maxlength="25" autocomplete="tel" pattern="[+0-9 ()-]+" placeholder="+34 600 000 000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
               </div>
 
               <div>
                 <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Mensaje o Detalles de tu Empresa *</label>
-                <textarea id="contactMessage" rows="3" required placeholder="Describe brevemente el tipo de facturas que manejas o las dudas que deseas resolver..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                <textarea id="contactMessage" rows="3" required minlength="10" maxlength="1000" placeholder="Describe brevemente el tipo de facturas que manejas o las dudas que deseas resolver..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
               </div>
 
               <!-- Notificación de Éxito al Enviar -->
@@ -963,6 +915,7 @@
                 <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
                 <span>¡Mensaje preparado con éxito! Carlos Plata responderá a tu correo en menos de 24 horas.</span>
               </div>
+              <div id="contactErrorMsg" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs" role="alert"></div>
 
               <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all flex items-center justify-center space-x-2">
                 <i data-lucide="send" class="w-4 h-4"></i>
@@ -983,8 +936,8 @@
   <!-- ========================================================================= -->
   <!-- MODAL: LOGIN Y COMPROBACIÓN DE PAGO                                       -->
   <!-- ========================================================================= -->
-  <div id="loginModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-7 shadow-2xl relative">
+  <div id="loginModal" class="modal-overlay fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-panel bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-7 shadow-2xl relative">
       <button onclick="closeLoginModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
@@ -994,7 +947,7 @@
           <i data-lucide="lock" class="w-5 h-5"></i>
         </div>
         <div>
-          <h3 class="font-extrabold text-lg text-slate-900 dark:text-white">Acceso a la Aplicación</h3>
+          <h3 id="loginModalTitle" class="font-extrabold text-lg text-slate-900 dark:text-white">Acceso a la Aplicación</h3>
           <p class="text-xs text-slate-500">Contraseñas seguras con hash Argon2id</p>
         </div>
       </div>
@@ -1051,13 +1004,13 @@
   <!-- ========================================================================= -->
   <!-- MODAL: EDITAR FACTURA (ROL EMPRESA)                                       -->
   <!-- ========================================================================= -->
-  <div id="editInvoiceModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 shadow-2xl relative">
+  <div id="editInvoiceModal" class="modal-overlay fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="editInvoiceModalTitle">
+    <div class="modal-panel bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 shadow-2xl relative">
       <button onclick="closeEditInvoiceModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
 
-      <h3 class="font-extrabold text-lg text-slate-900 dark:text-white mb-1">Modificar Datos de la Factura</h3>
+      <h3 id="editInvoiceModalTitle" class="font-extrabold text-lg text-slate-900 dark:text-white mb-1">Modificar Datos de la Factura</h3>
       <p class="text-xs text-slate-500 mb-4">La empresa puede corregir datos erróneos de la IA y el programa recalcula impuestos automáticamente.</p>
 
       <form onsubmit="saveInvoiceEdit(event)" class="space-y-3 text-xs">
@@ -1249,9 +1202,12 @@
     // Renderizar la tabla de facturas
     function renderInvoicesTable(dataToRender = invoices) {
       const tbody = document.getElementById('invoicesTableBody');
+      const cards = document.getElementById('invoicesCards');
       tbody.innerHTML = '';
+      cards.innerHTML = '';
 
       dataToRender.forEach((inv, index) => {
+        const sourceIndex = invoices.indexOf(inv);
         const vat = inv.base * (inv.vatRate / 100);
         const irpf = inv.base * (inv.irpfRate / 100);
         const total = inv.type === 'INGRESO' ? (inv.base + vat - irpf) : (inv.base + vat);
@@ -1263,7 +1219,7 @@
 
         let actionBtn = '';
         if (currentRole === 'company') {
-          actionBtn = `<button onclick="openEditInvoiceModal(${index})" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition-colors font-bold text-[11px] flex items-center space-x-1 mx-auto">
+          actionBtn = `<button onclick="openEditInvoiceModal(${sourceIndex})" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition-colors font-bold text-[11px] flex items-center space-x-1 mx-auto">
             <i data-lucide="edit-2" class="w-3 h-3"></i><span>Editar</span>
           </button>`;
         } else if (currentRole === 'employee') {
@@ -1287,6 +1243,30 @@
           <td class="py-3 px-4 text-center">${actionBtn}</td>
         `;
         tbody.appendChild(tr);
+
+        const card = document.createElement('article');
+        card.className = 'invoice-card';
+        card.innerHTML = `
+          <div class="invoice-card-head">
+            <div>
+              <span class="invoice-card-number">${inv.number}</span>
+              <span class="invoice-card-date">${inv.date}</span>
+            </div>
+            ${typeBadge}
+          </div>
+          <div class="invoice-card-entity">${inv.entity}</div>
+          <p class="invoice-card-concept">${inv.concept}</p>
+          <dl class="invoice-card-totals">
+            <div><dt>Base</dt><dd>${formatCurrency(inv.base)}</dd></div>
+            <div><dt>IVA</dt><dd>${formatCurrency(vat)} (${inv.vatRate}%)</dd></div>
+            <div><dt>IRPF</dt><dd>${inv.irpfRate > 0 ? '-' + formatCurrency(irpf) : '-'}</dd></div>
+            <div class="invoice-card-total"><dt>Total</dt><dd>${formatCurrency(total)}</dd></div>
+          </dl>
+          ${currentRole === 'company'
+            ? `<button type="button" onclick="openEditInvoiceModal(${sourceIndex})" class="invoice-card-action">Editar factura</button>`
+            : ''}
+        `;
+        cards.appendChild(card);
       });
 
       lucide.createIcons();
@@ -1368,8 +1348,70 @@
     }
 
     // Modales
-    function openLoginModal() { document.getElementById('loginModal').classList.remove('hidden'); }
-    function closeLoginModal() { document.getElementById('loginModal').classList.add('hidden'); }
+    let activeModal = null;
+    let modalPreviousFocus = null;
+
+    function getFocusableElements(container) {
+      return Array.from(container.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(element => element.getClientRects().length > 0);
+    }
+
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modalPreviousFocus = document.activeElement;
+      activeModal = modal;
+      modal.classList.remove('hidden');
+      document.body.classList.add('modal-open');
+      const focusable = getFocusableElements(modal);
+      if (focusable.length) focusable[0].focus();
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      if (activeModal === modal) activeModal = null;
+      if (!document.querySelector('.modal-overlay:not(.hidden)')) {
+        document.body.classList.remove('modal-open');
+      }
+      if (modalPreviousFocus && document.contains(modalPreviousFocus)) {
+        modalPreviousFocus.focus();
+      }
+      modalPreviousFocus = null;
+    }
+
+    function handleModalKeydown(event) {
+      if (!activeModal) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeModal(activeModal.id);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = getFocusableElements(activeModal);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.querySelectorAll('.modal-overlay').forEach(modal => {
+      modal.addEventListener('click', event => {
+        if (event.target === modal) closeModal(modal.id);
+      });
+    });
+    document.addEventListener('keydown', handleModalKeydown);
+
+    function openLoginModal() { openModal('loginModal'); }
+    function closeLoginModal() { closeModal('loginModal'); }
 
     function handleFormLogin(e) {
       e.preventDefault();
@@ -1391,11 +1433,11 @@
       document.getElementById('editVatRate').value = inv.vatRate;
       document.getElementById('editIrpfRate').value = inv.irpfRate;
       recalcModalTotals();
-      document.getElementById('editInvoiceModal').classList.remove('hidden');
+      openModal('editInvoiceModal');
     }
 
     function closeEditInvoiceModal() {
-      document.getElementById('editInvoiceModal').classList.add('hidden');
+      closeModal('editInvoiceModal');
     }
 
     function recalcModalTotals() {
@@ -1544,13 +1586,26 @@
     // Manejo del formulario de contacto por correo
     function handleEmailContactSubmit(e) {
       e.preventDefault();
-      const name = document.getElementById('contactName').value;
-      const email = document.getElementById('contactEmail').value;
+      const name = document.getElementById('contactName').value.trim();
+      const email = document.getElementById('contactEmail').value.trim();
       const plan = document.getElementById('contactPlan').value;
-      const phone = document.getElementById('contactPhone').value;
-      const msg = document.getElementById('contactMessage').value;
+      const phone = document.getElementById('contactPhone').value.trim();
+      const msg = document.getElementById('contactMessage').value.trim();
 
       const successNotice = document.getElementById('contactSuccessMsg');
+      const errorNotice = document.getElementById('contactErrorMsg');
+      const validPlans = ['gratuito', 'basico', 'profesional', 'empresa'];
+      if (name.length < 2 || name.length > 80
+          || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+          || !validPlans.includes(plan)
+          || (phone && !/^[+0-9 ()-]{5,25}$/.test(phone))
+          || msg.length < 10 || msg.length > 1000) {
+        errorNotice.innerText = 'Revisa los campos: usa un correo válido, un teléfono válido y un mensaje entre 10 y 1000 caracteres.';
+        errorNotice.classList.remove('hidden');
+        successNotice.classList.add('hidden');
+        return;
+      }
+      errorNotice.classList.add('hidden');
       if (successNotice) {
         successNotice.classList.remove('hidden');
       }
@@ -1576,11 +1631,21 @@
     const mobileMenuButton = document.getElementById('mobileMenuButton');
     const mobileMenu = document.getElementById('mobileMenu');
 
+    let menuPreviousFocus = null;
+
     function setMobileMenu(open) {
       mobileMenuButton.setAttribute('aria-expanded', String(open));
       mobileMenuButton.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
       mobileMenu.classList.toggle('is-open', open);
       document.body.classList.toggle('mobile-menu-open', open);
+      if (open) {
+        menuPreviousFocus = document.activeElement;
+        const firstLink = mobileMenu.querySelector('a, button');
+        if (firstLink) firstLink.focus();
+      } else if (menuPreviousFocus && document.contains(menuPreviousFocus)) {
+        menuPreviousFocus.focus();
+        menuPreviousFocus = null;
+      }
     }
 
     mobileMenuButton.addEventListener('click', () => {
@@ -1594,6 +1659,49 @@
     window.addEventListener('resize', () => {
       if (window.innerWidth >= 1024) setMobileMenu(false);
     });
+
+    document.addEventListener('pointerdown', event => {
+      if (mobileMenuButton.getAttribute('aria-expanded') === 'true'
+          && !document.getElementById('mainHeader').contains(event.target)) {
+        setMobileMenu(false);
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (mobileMenuButton.getAttribute('aria-expanded') !== 'true') return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileMenu(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = getFocusableElements(mobileMenu);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    function updateOfflineIndicator() {
+      document.getElementById('offlineIndicator').classList.toggle('is-visible', !navigator.onLine);
+    }
+    window.addEventListener('online', updateOfflineIndicator);
+    window.addEventListener('offline', updateOfflineIndicator);
+    updateOfflineIndicator();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(error => {
+          console.warn('No se pudo activar la caché offline.', error);
+        });
+      });
+    }
 
     // Inicialización
     window.addEventListener('DOMContentLoaded', () => {

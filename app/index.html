@@ -13,6 +13,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="../assets/i18n-local.js?v=20261211"></script>
+  <link rel="stylesheet" href="../assets/app-responsive.css?v=20261214">
   <!-- PDF.js para lectura y extracción en cliente de facturas PDF -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Cloudflare Turnstile (Captcha Invisible / Interactivo) -->
@@ -98,16 +99,20 @@
         </button>
       </div>
 
+      <div id="registerSuccessMsg" class="hidden mb-4 p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-200 text-xs leading-relaxed" role="status" aria-live="polite">
+        <span id="registerSuccessText"></span>
+      </div>
+
       <!-- Formulario de Login -->
       <form id="appLoginForm" onsubmit="handleAppLogin(event)" class="space-y-4 text-xs">
         <div>
           <label class="block font-semibold text-slate-300 mb-1">Correo Electrónico</label>
-          <input type="email" id="loginEmail" required autocomplete="email" placeholder="nombre@tuempresa.es" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input type="email" id="loginEmail" required maxlength="120" autocomplete="email" placeholder="nombre@tuempresa.es" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         <div>
           <label class="block font-semibold text-slate-300 mb-1">Contraseña</label>
-          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input type="password" id="loginPassword" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         <!-- Widget Cloudflare Turnstile (Login) -->
@@ -141,6 +146,7 @@
       <form id="appTwoFactorForm" onsubmit="handleTwoFactorVerify(event)" class="hidden space-y-4 text-xs">
         <div class="p-3 rounded-xl bg-blue-950/60 border border-blue-800 text-blue-200 text-[11px] leading-relaxed">
           Hemos enviado un código de 6 dígitos al correo asociado a tu cuenta. Caduca en 10 minutos.
+          Si no aparece en la bandeja principal, revisa la carpeta de spam o correo no deseado.
         </div>
         <div>
           <label class="block font-semibold text-slate-300 mb-1">Código de acceso</label>
@@ -160,28 +166,28 @@
       <form id="appRegisterForm" onsubmit="handleAppRegister(event)" class="hidden space-y-3.5 text-xs">
         <div>
           <label class="block font-semibold text-slate-300 mb-1">Nombre y Apellidos</label>
-          <input type="text" id="regFullName" required autocomplete="name" placeholder="Ej: Laura Gómez" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input type="text" id="regFullName" required minlength="2" maxlength="80" autocomplete="name" placeholder="Ej: Laura Gómez" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-300 mb-1">Empresa / Autónomo</label>
-            <input type="text" id="regCompanyName" required placeholder="Tu Empresa SL" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="text" id="regCompanyName" required minlength="2" maxlength="120" placeholder="Tu Empresa SL" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
           </div>
           <div>
             <label class="block font-semibold text-slate-300 mb-1">NIF / CIF</label>
-            <input type="text" id="regTaxId" required placeholder="B12345678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase">
+            <input type="text" id="regTaxId" required minlength="5" maxlength="20" pattern="[A-Za-z0-9-]+" placeholder="B12345678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase">
           </div>
         </div>
 
         <div>
           <label class="block font-semibold text-slate-300 mb-1">Correo Electrónico</label>
-          <input type="email" id="regEmail" required autocomplete="email" placeholder="nombre@tuempresa.es" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input type="email" id="regEmail" required maxlength="120" autocomplete="email" placeholder="nombre@tuempresa.es" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         <div>
           <label class="block font-semibold text-slate-300 mb-1">Contraseña (mín. 8 caracteres)</label>
-          <input type="password" id="regPassword" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input type="password" id="regPassword" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Mínimo 8 caracteres" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         <!-- Widget Cloudflare Turnstile (Registro) -->
@@ -226,7 +232,7 @@
   <div id="mainApp" class="hidden flex-1 flex flex-col h-full overflow-hidden">
     
     <!-- HEADER DE LA APLICACIÓN -->
-    <header class="h-16 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 flex items-center justify-between flex-shrink-0">
+    <header id="appMainHeader" class="h-16 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 flex items-center justify-between flex-shrink-0">
       <div class="flex items-center space-x-4">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-md shadow-blue-500/20">
           <i data-lucide="receipt" class="w-5 h-5"></i>
@@ -290,8 +296,21 @@
         <button onclick="logout()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors" title="Cerrar Sesión">
           <i data-lucide="log-out" class="w-4 h-4"></i>
         </button>
+        <button id="appMenuButton" type="button" class="app-menu-button" aria-label="Abrir menú" aria-expanded="false" aria-controls="appMobileMenu">
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </header>
+
+    <nav id="appMobileMenu" class="app-mobile-menu" aria-label="Navegación móvil">
+      <button type="button" onclick="switchTab('dashboard')">Finanzas</button>
+      <button type="button" onclick="switchTab('invoices')">Facturas</button>
+      <button type="button" onclick="switchTab('tax')">Modelos Fiscales</button>
+      <button type="button" onclick="switchTab('payslips')">Nóminas</button>
+      <button type="button" onclick="switchTab('ai')">Asistente IA</button>
+      <button type="button" onclick="switchTab('admin')" id="appMobileAdminButton" class="hidden">Admin & BD</button>
+      <div data-lang-switcher class="app-mobile-language-switcher"></div>
+    </nav>
 
     <!-- CUERPO PRINCIPAL CON PESTAÑAS -->
     <main class="flex-1 overflow-y-auto p-6 lg:p-8 space-y-6">
@@ -417,7 +436,7 @@
 
         <!-- Tabla de Facturas -->
         <div class="bg-slate-900 rounded-3xl border border-slate-800 overflow-hidden shadow-sm">
-          <div class="overflow-x-auto">
+          <div class="app-desktop-invoices-table overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-800/60 text-slate-400 font-semibold border-b border-slate-800">
                 <tr>
@@ -438,6 +457,7 @@
               </tbody>
             </table>
           </div>
+          <div id="invoicesCards" class="app-invoice-cards" aria-label="Facturas de la aplicación"></div>
         </div>
       </section>
 
@@ -704,8 +724,8 @@
   <!-- ========================================================================= -->
   <!-- MODAL: SUBIR FACTURA PDF CON EXTRACCIÓN EN CLIENTE                        -->
   <!-- ========================================================================= -->
-  <div id="uploadModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 rounded-3xl border border-slate-800 max-w-lg w-full p-6 shadow-2xl relative">
+  <div id="uploadModal" class="app-modal-overlay fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="app-modal-panel bg-slate-900 rounded-3xl border border-slate-800 max-w-lg w-full p-6 shadow-2xl relative">
       <button onclick="closeUploadModal()" class="absolute top-5 right-5 text-slate-400 hover:text-white">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
@@ -746,8 +766,8 @@
   <!-- ========================================================================= -->
   <!-- MODAL: VER HTML / IMPRIMIR FACTURA (PREVISUALIZADOR)                     -->
   <!-- ========================================================================= -->
-  <div id="viewInvoiceModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-3xl max-w-2xl w-full p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+  <div id="viewInvoiceModal" class="app-modal-overlay fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="app-modal-panel bg-white text-slate-900 rounded-3xl max-w-2xl w-full p-8 shadow-2xl relative">
       <button onclick="closeViewInvoiceModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-800">
         <i data-lucide="x" class="w-6 h-6"></i>
       </button>
@@ -817,8 +837,8 @@
   <!-- ========================================================================= -->
   <!-- MODAL: EDITAR / AÑADIR FACTURA                                           -->
   <!-- ========================================================================= -->
-  <div id="editInvoiceModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 rounded-3xl border border-slate-800 max-w-lg w-full p-6 shadow-2xl relative">
+  <div id="editInvoiceModal" class="app-modal-overlay fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="app-modal-panel bg-slate-900 rounded-3xl border border-slate-800 max-w-lg w-full p-6 shadow-2xl relative">
       <button onclick="closeEditInvoiceModal()" class="absolute top-5 right-5 text-slate-400 hover:text-white">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
@@ -893,8 +913,8 @@
   <!-- ========================================================================= -->
   <!-- MODAL: CONFIGURAR API DE IA GRATUITA (GROQ / OPENROUTER)                  -->
   <!-- ========================================================================= -->
-  <div id="apiKeyModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 rounded-3xl border border-slate-800 max-w-md w-full p-6 shadow-2xl relative text-xs">
+  <div id="apiKeyModal" class="app-modal-overlay fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="app-modal-panel bg-slate-900 rounded-3xl border border-slate-800 max-w-md w-full p-6 shadow-2xl relative text-xs">
       <button onclick="closeApiKeyModal()" class="absolute top-5 right-5 text-slate-400 hover:text-white">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
@@ -1220,6 +1240,7 @@
 
     async function handleAppLogin(e) {
       e.preventDefault();
+      document.getElementById('registerSuccessMsg').classList.add('hidden');
       const email = document.getElementById('loginEmail').value.trim();
       const password = document.getElementById('loginPassword').value;
       const turnstileToken = getTurnstileToken('login');
@@ -1312,10 +1333,17 @@
           method: 'POST',
           body: JSON.stringify({ fullName, companyName, taxId, email, password, turnstileToken, recaptchaToken })
         });
-        currentUser = res.user;
         errBox.classList.add('hidden');
-        await loadServerData();
-        showApp();
+        if (!res.requiresLogin) {
+          throw new Error('El registro se completó, pero no se pudo preparar el acceso.');
+        }
+        switchAuthTab('login');
+        document.getElementById('loginEmail').value = email;
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('registerSuccessText').innerText =
+          `Registro completado. Accede con el correo ${email} y la contraseña que acabas de elegir.`;
+        document.getElementById('registerSuccessMsg').classList.remove('hidden');
+        document.getElementById('loginPassword').focus();
       } catch (err) {
         errText.innerText = err.message || 'No se pudo completar el registro.';
         errBox.classList.remove('hidden');
@@ -1345,21 +1373,25 @@
 
       const badge = document.getElementById('userRoleBadge');
       const adminTabBtn = document.getElementById('tabBtn-admin');
+      const appMobileAdminButton = document.getElementById('appMobileAdminButton');
       const adminSection = document.getElementById('tab-admin');
 
       if (currentUser.role === 'admin') {
         badge.innerText = 'SuperAdmin';
         badge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-purple-900/60 text-purple-300 border border-purple-700/60';
         adminTabBtn.classList.remove('hidden');
+        appMobileAdminButton.classList.remove('hidden');
       } else if (currentUser.role === 'company_admin') {
         badge.innerText = 'Empresa Gestor';
         badge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-blue-900/60 text-blue-300 border border-blue-700/60';
         adminTabBtn.classList.add('hidden');
+        appMobileAdminButton.classList.add('hidden');
         adminSection.classList.add('hidden');
       } else {
         badge.innerText = 'Empleado (Solo Lectura)';
         badge.className = 'text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-300 border border-amber-700/60';
         adminTabBtn.classList.add('hidden');
+        appMobileAdminButton.classList.add('hidden');
         adminSection.classList.add('hidden');
       }
 
@@ -1520,7 +1552,9 @@
       const db = getDB();
       const list = filteredInvoices || db.invoices;
       const tbody = document.getElementById('invoicesFullTableBody');
+      const cards = document.getElementById('invoicesCards');
       tbody.innerHTML = '';
+      cards.innerHTML = '';
 
       list.forEach(inv => {
         const vat = inv.base * (inv.vatRate / 100);
@@ -1564,6 +1598,31 @@
           <td class="py-3 px-4 text-center whitespace-nowrap">${actionBtns}</td>
         `;
         tbody.appendChild(tr);
+
+        const card = document.createElement('article');
+        card.className = 'app-invoice-card';
+        card.innerHTML = `
+          <div class="app-invoice-card-head">
+            <div><strong>${escapeHtml(inv.number)}</strong><small>${escapeHtml(inv.date)}</small></div>
+            ${typeBadge}
+          </div>
+          <p class="app-invoice-card-entity">${escapeHtml(inv.entity)}</p>
+          <p class="app-invoice-card-concept">${escapeHtml(inv.concept)}</p>
+          <dl>
+            <div><dt>Base</dt><dd>${formatCurrency(inv.base)}</dd></div>
+            <div><dt>IVA</dt><dd>${formatCurrency(vat)} (${inv.vatRate}%)</dd></div>
+            <div><dt>IRPF</dt><dd>${inv.irpfRate > 0 ? '-' + formatCurrency(irpf) : '-'}</dd></div>
+            <div><dt>Total</dt><dd>${formatCurrency(total)}</dd></div>
+          </dl>
+          <div class="app-invoice-card-actions">
+            <button type="button" onclick="viewInvoiceHTML('${escapeHtml(inv.id)}')">Ver</button>
+            ${currentUser && currentUser.role !== 'employee'
+              ? `<button type="button" onclick="openEditInvoiceModal('${escapeHtml(inv.id)}')">Editar</button>
+                 <button type="button" onclick="deleteInvoice('${escapeHtml(inv.id)}')">Eliminar</button>`
+              : ''}
+          </div>
+        `;
+        cards.appendChild(card);
       });
 
       lucide.createIcons();
@@ -1582,6 +1641,67 @@
 
       renderFullInvoicesTable(filtered);
     }
+
+    let activeAppModal = null;
+    let appModalPreviousFocus = null;
+
+    function getAppFocusableElements(container) {
+      return Array.from(container.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(element => element.getClientRects().length > 0);
+    }
+
+    function openAppModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      appModalPreviousFocus = document.activeElement;
+      activeAppModal = modal;
+      modal.classList.remove('hidden');
+      document.body.classList.add('app-modal-open');
+      const focusable = getAppFocusableElements(modal);
+      if (focusable.length) focusable[0].focus();
+    }
+
+    function closeAppModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      if (activeAppModal === modal) activeAppModal = null;
+      if (!document.querySelector('.app-modal-overlay:not(.hidden)')) {
+        document.body.classList.remove('app-modal-open');
+      }
+      if (appModalPreviousFocus && document.contains(appModalPreviousFocus)) {
+        appModalPreviousFocus.focus();
+      }
+      appModalPreviousFocus = null;
+    }
+
+    document.querySelectorAll('.app-modal-overlay').forEach(modal => {
+      modal.addEventListener('click', event => {
+        if (event.target === modal) closeAppModal(modal.id);
+      });
+    });
+
+    document.addEventListener('keydown', event => {
+      if (!activeAppModal) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeAppModal(activeAppModal.id);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = getAppFocusableElements(activeAppModal);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
 
     // 6. MODAL VER FACTURA HTML
     function viewInvoiceHTML(id) {
@@ -1604,11 +1724,11 @@
 
       document.getElementById('previewTypeBadge').innerText = inv.type === 'INGRESO' ? 'FACTURA EMITIDA' : 'FACTURA RECIBIDA (GASTO)';
 
-      document.getElementById('viewInvoiceModal').classList.remove('hidden');
+      openAppModal('viewInvoiceModal');
     }
 
     function closeViewInvoiceModal() {
-      document.getElementById('viewInvoiceModal').classList.add('hidden');
+      closeAppModal('viewInvoiceModal');
     }
 
     function downloadSingleInvoiceHTML() {
@@ -1651,7 +1771,7 @@
       document.getElementById('editBase').value = '';
       document.getElementById('editVatRate').value = '21';
       document.getElementById('editIrpfRate').value = '15';
-      document.getElementById('editInvoiceModal').classList.remove('hidden');
+      openAppModal('editInvoiceModal');
     }
 
     function openEditInvoiceModal(id) {
@@ -1669,11 +1789,11 @@
       document.getElementById('editBase').value = inv.base;
       document.getElementById('editVatRate').value = inv.vatRate;
       document.getElementById('editIrpfRate').value = inv.irpfRate;
-      document.getElementById('editInvoiceModal').classList.remove('hidden');
+      openAppModal('editInvoiceModal');
     }
 
     function closeEditInvoiceModal() {
-      document.getElementById('editInvoiceModal').classList.add('hidden');
+      closeAppModal('editInvoiceModal');
     }
 
     async function handleSaveInvoice(e) {
@@ -1721,11 +1841,11 @@
     // 8. SUBIDA Y EXTRACCIÓN CON PDF.JS
     function openUploadModal() {
       document.getElementById('uploadStatusBox').classList.add('hidden');
-      document.getElementById('uploadModal').classList.remove('hidden');
+      openAppModal('uploadModal');
     }
 
     function closeUploadModal() {
-      document.getElementById('uploadModal').classList.add('hidden');
+      closeAppModal('uploadModal');
     }
 
     async function handleFileSelection(event) {
@@ -2066,8 +2186,8 @@
     }
 
     // Modal API Key
-    function openApiKeyModal() { document.getElementById('apiKeyModal').classList.remove('hidden'); }
-    function closeApiKeyModal() { document.getElementById('apiKeyModal').classList.add('hidden'); }
+    function openApiKeyModal() { openAppModal('apiKeyModal'); }
+    function closeApiKeyModal() { closeAppModal('apiKeyModal'); }
     function handleSaveApiKey(e) {
       e.preventDefault();
       const prov = document.getElementById('aiProviderSelect').value;
@@ -2079,6 +2199,66 @@
       closeApiKeyModal();
       alert('Configuración de IA guardada.');
     }
+
+    const appMenuButton = document.getElementById('appMenuButton');
+    const appMobileMenu = document.getElementById('appMobileMenu');
+    let appMenuPreviousFocus = null;
+
+    function setAppMenu(open) {
+      appMenuButton.setAttribute('aria-expanded', String(open));
+      appMenuButton.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+      appMobileMenu.classList.toggle('is-open', open);
+      document.body.classList.toggle('app-menu-open', open);
+      if (open) {
+        appMenuPreviousFocus = document.activeElement;
+        const first = appMobileMenu.querySelector('button');
+        if (first) first.focus();
+      } else if (appMenuPreviousFocus && document.contains(appMenuPreviousFocus)) {
+        appMenuPreviousFocus.focus();
+        appMenuPreviousFocus = null;
+      }
+    }
+
+    appMenuButton.addEventListener('click', () => {
+      setAppMenu(appMenuButton.getAttribute('aria-expanded') !== 'true');
+    });
+
+    appMobileMenu.querySelectorAll('button').forEach(button => {
+      button.addEventListener('click', () => setAppMenu(false));
+    });
+
+    document.addEventListener('pointerdown', event => {
+      if (appMenuButton.getAttribute('aria-expanded') === 'true'
+          && !document.getElementById('appMainHeader').contains(event.target)
+          && !appMobileMenu.contains(event.target)) {
+        setAppMenu(false);
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (appMenuButton.getAttribute('aria-expanded') !== 'true') return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setAppMenu(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = getAppFocusableElements(appMobileMenu);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 768) setAppMenu(false);
+    });
 
     // Inicialización
     window.addEventListener('DOMContentLoaded', () => {

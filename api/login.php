@@ -15,7 +15,8 @@ verifyRecaptchaToken($body['recaptchaToken'] ?? null);
 $email    = strtolower(trim((string)($body['email'] ?? '')));
 $password = (string)($body['password'] ?? '');
 
-if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
+if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 120
+    || strlen($password) < 8 || strlen($password) > 128) {
     sendJson(400, ['ok' => false, 'message' => 'Introduce un correo electrónico y una contraseña válidos.']);
 }
 
