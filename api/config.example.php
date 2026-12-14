@@ -32,5 +32,10 @@ return [
     // Correo del único administrador (opcional): si pones aquí tu correo,
     // al registrarte en /app/ recibirás automáticamente el rol 'admin'.
     'admin_email' => '',
+
+    // Remitente de los códigos 2FA. Debe existir como buzón en Plesk
+    // o como remitente autorizado por tu proveedor de correo.
+    'email_from'      => 'no-reply@TU-DOMINIO.es',
+    'email_from_name' => 'Dashboard Facturas',
 ];
 

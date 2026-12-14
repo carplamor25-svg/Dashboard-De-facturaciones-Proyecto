@@ -8,6 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $body = getJsonBody();
+requireSameOrigin();
 verifyTurnstileToken($body['turnstileToken'] ?? null);
 verifyRecaptchaToken($body['recaptchaToken'] ?? null);
 
@@ -61,25 +62,57 @@ if (!password_verify($password, $user['password_hash'])) {
     sendJson(401, ['ok' => false, 'message' => 'Correo o contraseña incorrectos.']);
 }
 
-$pdo->prepare('UPDATE users SET failed_login_attempts = 0, lockout_until = NULL, last_login_at = NOW() WHERE id = ?')
+$pdo->prepare('UPDATE users SET failed_login_attempts = 0, lockout_until = NULL WHERE id = ?')
     ->execute([$user['id']]);
 
-logAuditEvent($pdo, $user['organization_id'], $user['id'], 'LOGIN_SUCCESS', ['role' => $user['role']]);
+if ($user['role'] === 'admin') {
+    $pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$user['id']]);
+    logAuditEvent($pdo, $user['organization_id'], $user['id'], 'LOGIN_SUCCESS', [
+        'role' => $user['role'],
+        'two_factor' => 'bypassed_superadmin',
+    ]);
 
-session_regenerate_id(true);
-$_SESSION['user_id']         = $user['id'];
-$_SESSION['organization_id'] = $user['organization_id'];
-$_SESSION['role']            = $user['role'];
+    session_regenerate_id(true);
+    $_SESSION['user_id']         = $user['id'];
+    $_SESSION['organization_id'] = $user['organization_id'];
+    $_SESSION['role']            = $user['role'];
+    unset($_SESSION['two_factor_pending']);
+
+    sendJson(200, [
+        'ok'   => true,
+        'user' => [
+            'id'      => $user['id'],
+            'email'   => $user['email'],
+            'name'    => $user['full_name'],
+            'role'    => $user['role'],
+            'company' => $user['fiscal_name'],
+            'planId'  => $user['current_plan_id'],
+        ],
+    ]);
+}
+
+$code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+$_SESSION['two_factor_pending'] = [
+    'user_id'         => $user['id'],
+    'organization_id' => $user['organization_id'],
+    'email'           => $user['email'],
+    'full_name'       => $user['full_name'],
+    'role'            => $user['role'],
+    'company'         => $user['fiscal_name'],
+    'plan_id'         => $user['current_plan_id'],
+    'code_hash'       => hash('sha256', $code),
+    'expires_at'      => time() + 600,
+    'attempts'        => 0,
+];
+
+sendTwoFactorEmail($user['email'], $code);
+logAuditEvent($pdo, $user['organization_id'], $user['id'], '2FA_CHALLENGE_SENT', [
+    'role' => $user['role'],
+]);
 
 sendJson(200, [
-    'ok'   => true,
-    'user' => [
-        'id'      => $user['id'],
-        'email'   => $user['email'],
-        'name'    => $user['full_name'],
-        'role'    => $user['role'],
-        'company' => $user['fiscal_name'],
-        'planId'  => $user['current_plan_id'],
-    ],
+    'ok'             => true,
+    'requiresTwoFactor' => true,
+    'message'        => 'Código de acceso enviado al correo electrónico asociado a la cuenta.',
 ]);
 

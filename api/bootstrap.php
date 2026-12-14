@@ -5,6 +5,9 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Referrer-Policy: no-referrer');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
 
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
@@ -143,6 +146,29 @@ function getJsonBody(): array
         sendJson(400, ['ok' => false, 'message' => 'JSON inválido en la petición.']);
     }
     return $data;
+}
+
+function requireSameOrigin(): void
+{
+    $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin === '') {
+        return;
+    }
+
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        ? 'https'
+        : 'http';
+    $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+    $expected = $scheme . '://' . $host;
+
+    if (!hash_equals($expected, $origin)) {
+        sendJson(403, [
+            'ok'      => false,
+            'code'    => 'INVALID_ORIGIN',
+            'message' => 'La petición no procede del mismo sitio.',
+        ]);
+    }
 }
 
 function generateUuidV4(): string
@@ -322,6 +348,43 @@ function hashPasswordSecure(string $password): string
         return password_hash($password, PASSWORD_ARGON2ID);
     }
     return password_hash($password, PASSWORD_DEFAULT);
+}
+
+function sendTwoFactorEmail(string $recipient, string $code): void
+{
+    $cfg = getAppConfig();
+    $from = trim((string)($cfg['email_from'] ?? ''));
+    $fromName = trim((string)($cfg['email_from_name'] ?? 'Dashboard Facturas'));
+
+    if ($from === '' || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
+        sendJson(503, [
+            'ok'      => false,
+            'code'    => 'EMAIL_NOT_CONFIGURED',
+            'message' => 'Configura email_from en api/config.php para enviar el código de acceso.',
+        ]);
+    }
+
+    $subject = 'Tu código de acceso - Dashboard Facturas';
+    $body = "Hola,\n\n"
+        . "Tu código de acceso es: {$code}\n\n"
+        . "Caduca en 10 minutos. Si no has solicitado este acceso, ignora este correo.\n\n"
+        . "Dashboard de Facturaciones";
+
+    $headers = [
+        'From: ' . $fromName . ' <' . $from . '>',
+        'Reply-To: ' . $from,
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'X-Mailer: PHP/' . PHP_VERSION,
+    ];
+
+    if (!mail($recipient, $subject, $body, implode("\r\n", $headers))) {
+        sendJson(502, [
+            'ok'      => false,
+            'code'    => 'EMAIL_SEND_FAILED',
+            'message' => 'No se pudo enviar el código por correo. Revisa la configuración de correo de Plesk.',
+        ]);
+    }
 }
 
 function logAuditEvent(PDO $pdo, ?string $orgId, ?string $userId, string $eventType, array $details = []): void

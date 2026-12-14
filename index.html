@@ -607,7 +607,7 @@
           </div>
 
           <!-- Ciberseguridad y Destrucción Criptográfica -->
-          <div class="p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+          <div id="seguridad" class="p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 scroll-mt-24">
             <div class="flex items-center space-x-3 mb-3">
               <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 flex items-center justify-center">
                 <i data-lucide="lock" class="w-5 h-5"></i>
@@ -618,8 +618,14 @@
               </div>
             </div>
             <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Las contraseñas se almacenan con hash <strong class="text-slate-800 dark:text-slate-200">Argon2id</strong>. La base de datos aplica políticas de aislamiento <strong class="text-slate-800 dark:text-slate-200">RLS (Row-Level Security)</strong> para que ninguna empresa pueda leer datos de otra. Los archivos temporales se destruyen con sobreescritura segura emitiendo un certificado con hash SHA-256.
+              Acceso protegido con hash <strong class="text-slate-800 dark:text-slate-200">Argon2id</strong>, bloqueo tras intentos fallidos y segundo factor por correo con código de 6 dígitos válido durante 10 minutos. El rol <strong class="text-slate-800 dark:text-slate-200">SuperAdmin</strong> accede directamente; el resto de usuarios debe confirmar el código.
             </p>
+            <ul class="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-400">
+              <li class="flex items-start"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 mr-2 mt-0.5 flex-shrink-0"></i><span>Consultas MariaDB con parámetros preparados y autorización RBAC en servidor.</span></li>
+              <li class="flex items-start"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 mr-2 mt-0.5 flex-shrink-0"></i><span>Cookies de sesión estrictas, regeneración de ID y comprobación de origen en operaciones sensibles.</span></li>
+              <li class="flex items-start"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 mr-2 mt-0.5 flex-shrink-0"></i><span>Cabeceras anti-XSS/clickjacking, CSP de API, Referrer-Policy y Permissions-Policy.</span></li>
+              <li class="flex items-start"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500 mr-2 mt-0.5 flex-shrink-0"></i><span>Auditoría de códigos enviados, intentos fallidos, caducidades y accesos completos.</span></li>
+            </ul>
           </div>
         </div>
 

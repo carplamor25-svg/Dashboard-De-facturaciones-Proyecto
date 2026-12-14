@@ -137,6 +137,25 @@
         </button>
       </form>
 
+      <!-- Segundo factor enviado por correo -->
+      <form id="appTwoFactorForm" onsubmit="handleTwoFactorVerify(event)" class="hidden space-y-4 text-xs">
+        <div class="p-3 rounded-xl bg-blue-950/60 border border-blue-800 text-blue-200 text-[11px] leading-relaxed">
+          Hemos enviado un código de 6 dígitos al correo asociado a tu cuenta. Caduca en 10 minutos.
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-300 mb-1">Código de acceso</label>
+          <input type="text" id="twoFactorCode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="123456" class="w-full px-3.5 py-3 rounded-xl border border-slate-700 bg-slate-800 text-white text-center text-lg tracking-[0.35em] placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div id="twoFactorErrorMsg" class="hidden p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 flex-shrink-0"></i>
+          <span id="twoFactorErrorText">El código no es válido.</span>
+        </div>
+        <button type="submit" id="twoFactorSubmitBtn" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center space-x-2">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>Confirmar Código</span>
+        </button>
+      </form>
+
       <!-- Formulario de Registro de Nuevos Usuarios -->
       <form id="appRegisterForm" onsubmit="handleAppRegister(event)" class="hidden space-y-3.5 text-xs">
         <div>
@@ -1012,6 +1031,7 @@
     function switchAuthTab(tab) {
       currentAuthTab = tab === 'register' ? 'register' : 'login';
       const loginForm = document.getElementById('appLoginForm');
+      const twoFactorForm = document.getElementById('appTwoFactorForm');
       const regForm = document.getElementById('appRegisterForm');
       const loginBtn = document.getElementById('authTabLoginBtn');
       const regBtn = document.getElementById('authTabRegisterBtn');
@@ -1019,6 +1039,8 @@
 
       document.getElementById('loginErrorMsg').classList.add('hidden');
       document.getElementById('registerErrorMsg').classList.add('hidden');
+      document.getElementById('twoFactorErrorMsg').classList.add('hidden');
+      twoFactorForm.classList.add('hidden');
 
       if (currentAuthTab === 'register') {
         loginForm.classList.add('hidden');
@@ -1217,8 +1239,15 @@
           method: 'POST',
           body: JSON.stringify({ email, password, turnstileToken, recaptchaToken })
         });
-        currentUser = res.user;
         errBox.classList.add('hidden');
+        if (res.requiresTwoFactor) {
+          document.getElementById('appLoginForm').classList.add('hidden');
+          document.getElementById('appTwoFactorForm').classList.remove('hidden');
+          document.getElementById('authModalTitle').innerText = 'Verificación de Segundo Factor';
+          document.getElementById('twoFactorCode').focus();
+          return;
+        }
+        currentUser = res.user;
         await loadServerData();
         showApp();
       } catch (err) {
@@ -1226,6 +1255,28 @@
         errBox.classList.remove('hidden');
         resetTurnstile('login');
         resetRecaptcha('login');
+      }
+    }
+
+    async function handleTwoFactorVerify(e) {
+      e.preventDefault();
+      const code = document.getElementById('twoFactorCode').value.trim();
+      const errBox = document.getElementById('twoFactorErrorMsg');
+      const errText = document.getElementById('twoFactorErrorText');
+
+      try {
+        const res = await apiFetch('verify-2fa.php', {
+          method: 'POST',
+          body: JSON.stringify({ code })
+        });
+        currentUser = res.user;
+        errBox.classList.add('hidden');
+        await loadServerData();
+        showApp();
+      } catch (err) {
+        errText.innerText = err.message || 'El código no es válido.';
+        errBox.classList.remove('hidden');
+        document.getElementById('twoFactorCode').select();
       }
     }
 
