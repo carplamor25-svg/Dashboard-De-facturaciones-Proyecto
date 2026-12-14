@@ -416,60 +416,6 @@ function sendTwoFactorEmail(string $recipient, string $code): void
             ]);
         }
 
-        function sendEmailJsEmail(
-            string $serviceId,
-            string $templateId,
-            string $publicKey,
-            string $privateKey,
-            string $recipient,
-            string $code,
-            string $fromName
-        ): void {
-            $payload = [
-                'service_id' => $serviceId,
-                'template_id' => $templateId,
-                'user_id' => $publicKey,
-                'template_params' => [
-                    'to_email' => $recipient,
-                    'code' => $code,
-                    'from_name' => $fromName,
-                    'expiry_minutes' => 10,
-                ],
-            ];
-
-            if ($privateKey !== '') {
-                $payload['accessToken'] = $privateKey;
-            }
-
-            $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            if ($json === false) {
-                throw new RuntimeException('No se pudo preparar la solicitud de EmailJS');
-            }
-
-            $ch = curl_init('https://api.emailjs.com/api/v1.0/email/send');
-            if ($ch === false) {
-                throw new RuntimeException('No se pudo iniciar la conexión con EmailJS');
-            }
-
-            curl_setopt_array($ch, [
-                CURLOPT_POST           => true,
-                CURLOPT_POSTFIELDS     => $json,
-                CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT        => 10,
-            ]);
-
-            $responseBody = curl_exec($ch);
-            $httpStatus = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $curlError = curl_error($ch);
-            curl_close($ch);
-
-            if ($responseBody === false || $httpStatus !== 200) {
-                throw new RuntimeException(
-                    'EmailJS HTTP ' . $httpStatus . ($curlError !== '' ? ': ' . $curlError : '')
-                );
-            }
-        }
     }
 
     $headers = [
@@ -488,6 +434,92 @@ function sendTwoFactorEmail(string $recipient, string $code): void
             'message' => 'No se pudo enviar el código por correo. Revisa la configuración de correo de Plesk.',
         ]);
     }
+}
+
+function sendEmailJsEmail(
+    string $serviceId,
+    string $templateId,
+    string $publicKey,
+    string $privateKey,
+    string $recipient,
+    string $code,
+    string $fromName
+): void {
+    $payload = [
+        'service_id' => $serviceId,
+        'template_id' => $templateId,
+        'user_id' => $publicKey,
+        'template_params' => [
+            'to_email' => $recipient,
+            'code' => $code,
+            'from_name' => $fromName,
+            'expiry_minutes' => 10,
+        ],
+    ];
+
+    if ($privateKey !== '') {
+        $payload['accessToken'] = $privateKey;
+    }
+
+    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($json === false) {
+        throw new RuntimeException('No se pudo preparar la solicitud de EmailJS');
+    }
+
+    $response = postJsonRequest(
+        'https://api.emailjs.com/api/v1.0/email/send',
+        $json,
+        ['Content-Type: application/json']
+    );
+
+    if ($response['status'] !== 200) {
+        throw new RuntimeException(
+            'EmailJS HTTP ' . $response['status'] . ': ' . substr($response['body'], 0, 300)
+        );
+    }
+}
+
+function postJsonRequest(string $url, string $payload, array $headers): array
+{
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        if ($ch !== false) {
+            curl_setopt_array($ch, [
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => $payload,
+                CURLOPT_HTTPHEADER     => $headers,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 10,
+            ]);
+            $body = curl_exec($ch);
+            $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($body !== false && $status > 0) {
+                return ['status' => $status, 'body' => (string)$body];
+            }
+        }
+    }
+
+    $context = stream_context_create([
+        'http' => [
+            'method'  => 'POST',
+            'header'  => implode("\r\n", $headers) . "\r\n",
+            'content' => $payload,
+            'timeout' => 10,
+            'ignore_errors' => true,
+        ],
+    ]);
+    $body = @file_get_contents($url, false, $context);
+    $status = 0;
+    if (isset($http_response_header[0]) && preg_match('/\s([0-9]{3})\s/', $http_response_header[0], $matches)) {
+        $status = (int)$matches[1];
+    }
+
+    if ($body === false || $status === 0) {
+        throw new RuntimeException('No se pudo conectar con el servicio de correo');
+    }
+
+    return ['status' => $status, 'body' => (string)$body];
 }
 
 function sendSmtpEmail(array $cfg, string $recipient, string $from, string $fromName, string $subject, string $body): void
