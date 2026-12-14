@@ -364,7 +364,9 @@
   function translateAttributes(element) {
     ['placeholder', 'title', 'aria-label'].forEach((attr) => {
       const value = element.getAttribute(attr);
-      if (value) element.setAttribute(attr, translatedText(value));
+      if (!value) return;
+      const translated = translatedText(value);
+      if (translated !== value) element.setAttribute(attr, translated);
     });
   }
 
@@ -375,9 +377,8 @@
       if (node.nodeType === Node.TEXT_NODE) {
         const original = node.nodeValue;
         const trimmed = original.trim();
-        if (trimmed && dictionary[trimmed]) {
-          node.nodeValue = original.replace(trimmed, dictionary[trimmed]);
-        }
+        const translated = translatedText(trimmed);
+        if (trimmed && translated !== trimmed) node.nodeValue = original.replace(trimmed, translated);
       } else if (node.nodeType === Node.ELEMENT_NODE) {
         translateAttributes(node);
       }
@@ -435,7 +436,10 @@
       });
       if (record.type === 'characterData' && record.target.nodeType === Node.TEXT_NODE) {
         const trimmed = record.target.nodeValue.trim();
-        if (dictionary[trimmed]) record.target.nodeValue = record.target.nodeValue.replace(trimmed, dictionary[trimmed]);
+        const translated = translatedText(trimmed);
+        if (trimmed && translated !== trimmed) {
+          record.target.nodeValue = record.target.nodeValue.replace(trimmed, translated);
+        }
       }
     });
   });
