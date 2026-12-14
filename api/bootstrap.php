@@ -358,6 +358,7 @@ function sendTwoFactorEmail(string $recipient, string $code): void
     $cfg = getAppConfig();
     $from = trim((string)($cfg['email_from'] ?? ''));
     $fromName = trim((string)($cfg['email_from_name'] ?? 'Dashboard Facturas'));
+    $smtpPass = trim((string)($cfg['smtp_pass'] ?? ''));
 
     if ($from === '' || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
         unset($_SESSION['two_factor_pending']);
@@ -374,6 +375,21 @@ function sendTwoFactorEmail(string $recipient, string $code): void
         . "Caduca en 10 minutos. Si no has solicitado este acceso, ignora este correo.\n\n"
         . "Dashboard de Facturaciones";
 
+    if ($smtpPass !== '') {
+        try {
+            sendSmtpEmail($cfg, $recipient, $from, $fromName, $subject, $body);
+            return;
+        } catch (Throwable $e) {
+            unset($_SESSION['two_factor_pending']);
+            error_log('SMTP 2FA failed: ' . $e->getMessage());
+            sendJson(502, [
+                'ok'      => false,
+                'code'    => 'EMAIL_SEND_FAILED',
+                'message' => 'No se pudo enviar el código por SMTP. Revisa la configuración de correo de Plesk.',
+            ]);
+        }
+    }
+
     $headers = [
         'From: ' . $fromName . ' <' . $from . '>',
         'Reply-To: ' . $from,
@@ -389,6 +405,93 @@ function sendTwoFactorEmail(string $recipient, string $code): void
             'code'    => 'EMAIL_SEND_FAILED',
             'message' => 'No se pudo enviar el código por correo. Revisa la configuración de correo de Plesk.',
         ]);
+    }
+}
+
+function sendSmtpEmail(array $cfg, string $recipient, string $from, string $fromName, string $subject, string $body): void
+{
+    $host = trim((string)($cfg['smtp_host'] ?? 'localhost'));
+    $port = (int)($cfg['smtp_port'] ?? 587);
+    $user = trim((string)($cfg['smtp_user'] ?? $from));
+    $pass = (string)($cfg['smtp_pass'] ?? '');
+    $secure = strtolower(trim((string)($cfg['smtp_secure'] ?? 'tls')));
+
+    if ($host === '' || $port < 1 || $user === '' || $pass === '') {
+        throw new RuntimeException('Faltan datos SMTP');
+    }
+
+    $transport = $secure === 'ssl' ? 'ssl' : 'tcp';
+    $socket = @stream_socket_client(
+        $transport . '://' . $host . ':' . $port,
+        $errno,
+        $error,
+        10,
+        STREAM_CLIENT_CONNECT
+    );
+    if ($socket === false) {
+        throw new RuntimeException('No se pudo conectar con SMTP: ' . $error);
+    }
+
+    stream_set_timeout($socket, 10);
+    smtpReadResponse($socket, [220]);
+    smtpCommand($socket, 'EHLO ' . gethostname(), [250]);
+
+    if ($secure === 'tls') {
+        smtpCommand($socket, 'STARTTLS', [220]);
+        if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+            fclose($socket);
+            throw new RuntimeException('No se pudo activar TLS');
+        }
+        smtpCommand($socket, 'EHLO ' . gethostname(), [250]);
+    }
+
+    smtpCommand($socket, 'AUTH LOGIN', [334]);
+    smtpCommand($socket, base64_encode($user), [334]);
+    smtpCommand($socket, base64_encode($pass), [235]);
+    smtpCommand($socket, 'MAIL FROM:<' . $from . '>', [250]);
+    smtpCommand($socket, 'RCPT TO:<' . $recipient . '>', [250, 251]);
+    smtpCommand($socket, 'DATA', [354]);
+
+    $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+    $message = 'From: ' . $fromName . ' <' . $from . ">\r\n"
+        . 'To: <' . $recipient . ">\r\n"
+        . 'Subject: ' . $encodedSubject . "\r\n"
+        . "MIME-Version: 1.0\r\n"
+        . "Content-Type: text/plain; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: 8bit\r\n"
+        . "X-Mailer: PHP/" . PHP_VERSION . "\r\n\r\n"
+        . str_replace(["\r\n", "\n"], "\r\n", $body)
+        . "\r\n.\r\n";
+
+    fwrite($socket, $message);
+    smtpReadResponse($socket, [250]);
+    smtpCommand($socket, 'QUIT', [221]);
+    fclose($socket);
+}
+
+function smtpCommand($socket, string $command, array $expectedCodes): void
+{
+    fwrite($socket, $command . "\r\n");
+    smtpReadResponse($socket, $expectedCodes);
+}
+
+function smtpReadResponse($socket, array $expectedCodes): void
+{
+    $response = '';
+    while (!feof($socket)) {
+        $line = fgets($socket, 515);
+        if ($line === false) {
+            break;
+        }
+        $response .= $line;
+        if (strlen($line) >= 4 && $line[3] === ' ') {
+            break;
+        }
+    }
+
+    $code = (int)substr($response, 0, 3);
+    if (!in_array($code, $expectedCodes, true)) {
+        throw new RuntimeException('Respuesta SMTP inesperada: ' . trim($response));
     }
 }
 

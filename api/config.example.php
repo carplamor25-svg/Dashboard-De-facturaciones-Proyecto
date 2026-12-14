@@ -37,5 +37,13 @@ return [
     // o como remitente autorizado por tu proveedor de correo.
     'email_from'      => 'no-reply@TU-DOMINIO.es',
     'email_from_name' => 'Dashboard Facturas',
+
+    // SMTP autenticado de Plesk (opcional). Si smtp_pass está vacío,
+    // se usa el mail() local de Plesk como respaldo.
+    'smtp_host'   => 'localhost',
+    'smtp_port'   => 587,
+    'smtp_user'   => 'no-reply@TU-DOMINIO.es',
+    'smtp_pass'   => '',
+    'smtp_secure' => 'tls',
 ];
 
