@@ -382,7 +382,7 @@ function sendTwoFactorEmail(string $recipient, string $code): void
         'X-Mailer: PHP/' . PHP_VERSION,
     ];
 
-    if (!@mail($recipient, $subject, $body, implode("\r\n", $headers))) {
+    if (!@mail($recipient, $subject, $body, implode("\r\n", $headers), '-f' . $from)) {
         unset($_SESSION['two_factor_pending']);
         sendJson(502, [
             'ok'      => false,
