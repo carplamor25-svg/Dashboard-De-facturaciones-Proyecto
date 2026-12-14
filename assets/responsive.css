@@ -1,0 +1,210 @@
+/* Responsive header and progressive optimization for the public dashboard. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.mobile-menu-button,
+.mobile-menu {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  #headerMainRow {
+    min-height: 72px;
+    gap: 0.75rem;
+  }
+
+  #headerActions {
+    flex-wrap: nowrap;
+  }
+
+  .header-action-link,
+  .header-action-button {
+    display: none !important;
+  }
+
+  .mobile-menu-button {
+    display: inline-flex;
+    width: 42px;
+    height: 42px;
+    padding: 10px;
+    border: 1px solid rgb(226 232 240);
+    border-radius: 0.75rem;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    background: rgb(248 250 252);
+    cursor: pointer;
+  }
+
+  .dark .mobile-menu-button {
+    border-color: rgb(30 41 59);
+    background: rgb(15 23 42);
+  }
+
+  .mobile-menu-button span {
+    width: 20px;
+    height: 2px;
+    border-radius: 999px;
+    background: currentColor;
+    transition: transform 160ms ease, opacity 160ms ease;
+  }
+
+  .mobile-menu-button[aria-expanded="true"] span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+  }
+
+  .mobile-menu-button[aria-expanded="true"] span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .mobile-menu-button[aria-expanded="true"] span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  .mobile-menu {
+    display: block;
+    max-height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    padding: 0 1rem;
+    border-top: 1px solid transparent;
+    opacity: 0;
+    transition: max-height 180ms ease, opacity 180ms ease, visibility 180ms ease;
+  }
+
+  .mobile-menu.is-open {
+    max-height: calc(100vh - 72px);
+    overflow-y: auto;
+    visibility: visible;
+    padding-top: 0.75rem;
+    padding-bottom: 1rem;
+    border-top-color: rgb(226 232 240 / 0.8);
+    opacity: 1;
+  }
+
+  .dark .mobile-menu.is-open {
+    border-top-color: rgb(30 41 59 / 0.8);
+  }
+
+  .mobile-menu > a,
+  .mobile-menu-actions a,
+  .mobile-menu-actions button {
+    display: block;
+    width: 100%;
+    padding: 0.75rem 0.9rem;
+    border-radius: 0.75rem;
+    text-align: left;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .mobile-menu > a:hover,
+  .mobile-menu-actions a:hover,
+  .mobile-menu-actions button:hover {
+    background: rgb(241 245 249);
+  }
+
+  .dark .mobile-menu > a:hover,
+  .dark .mobile-menu-actions a:hover,
+  .dark .mobile-menu-actions button:hover {
+    background: rgb(30 41 59);
+  }
+
+  .mobile-menu-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgb(226 232 240);
+  }
+
+  .dark .mobile-menu-actions {
+    border-top-color: rgb(30 41 59);
+  }
+
+  .mobile-menu-actions button {
+    border: 0;
+    color: white;
+    background: rgb(37 99 235);
+    cursor: pointer;
+  }
+
+  body.mobile-menu-open {
+    overflow: hidden;
+  }
+
+  .glass-effect {
+    background: rgb(255 255 255 / 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .dark .glass-effect {
+    background: rgb(15 23 42 / 0.97);
+  }
+}
+
+@media (max-width: 639px) {
+  #headerMainRow {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  #headerMainRow > a {
+    min-width: 0;
+  }
+
+  #headerMainRow > a > div:last-child {
+    min-width: 0;
+  }
+
+  #headerMainRow > a > div:last-child p {
+    display: none;
+  }
+
+  #headerMainRow > a > div:last-child span {
+    font-size: 0.95rem;
+  }
+
+  #headerActions [data-lang-switcher] {
+    display: none;
+  }
+
+  .mobile-menu-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .glass-effect {
+    background: rgb(255 255 255 / 0.97);
+  }
+
+  .dark .glass-effect {
+    background: rgb(15 23 42 / 0.97);
+  }
+}
+
+@supports (content-visibility: auto) {
+  body > section,
+  body > footer {
+    content-visibility: auto;
+    contain-intrinsic-size: 700px;
+  }
+}
