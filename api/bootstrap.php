@@ -358,6 +358,10 @@ function sendTwoFactorEmail(string $recipient, string $code): void
     $cfg = getAppConfig();
     $from = trim((string)($cfg['email_from'] ?? ''));
     $fromName = trim((string)($cfg['email_from_name'] ?? 'Dashboard Facturas'));
+    $emailJsServiceId = trim((string)($cfg['emailjs_service_id'] ?? ''));
+    $emailJsTemplateId = trim((string)($cfg['emailjs_template_id'] ?? ''));
+    $emailJsPublicKey = trim((string)($cfg['emailjs_public_key'] ?? ''));
+    $emailJsPrivateKey = trim((string)($cfg['emailjs_private_key'] ?? ''));
     $smtpPass = trim((string)($cfg['smtp_pass'] ?? ''));
 
     if ($from === '' || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
@@ -375,6 +379,29 @@ function sendTwoFactorEmail(string $recipient, string $code): void
         . "Caduca en 10 minutos. Si no has solicitado este acceso, ignora este correo.\n\n"
         . "Dashboard de Facturaciones";
 
+    if ($emailJsServiceId !== '' && $emailJsTemplateId !== '' && $emailJsPublicKey !== '') {
+        try {
+            sendEmailJsEmail(
+                $emailJsServiceId,
+                $emailJsTemplateId,
+                $emailJsPublicKey,
+                $emailJsPrivateKey,
+                $recipient,
+                $code,
+                $fromName
+            );
+            return;
+        } catch (Throwable $e) {
+            unset($_SESSION['two_factor_pending']);
+            error_log('EmailJS 2FA failed: ' . $e->getMessage());
+            sendJson(502, [
+                'ok'      => false,
+                'code'    => 'EMAIL_SEND_FAILED',
+                'message' => 'EmailJS rechazó el envío del código. Revisa Service ID, Template ID y claves.',
+            ]);
+        }
+    }
+
     if ($smtpPass !== '') {
         try {
             sendSmtpEmail($cfg, $recipient, $from, $fromName, $subject, $body);
@@ -387,6 +414,61 @@ function sendTwoFactorEmail(string $recipient, string $code): void
                 'code'    => 'EMAIL_SEND_FAILED',
                 'message' => 'No se pudo enviar el código por SMTP. Revisa la configuración de correo de Plesk.',
             ]);
+        }
+
+        function sendEmailJsEmail(
+            string $serviceId,
+            string $templateId,
+            string $publicKey,
+            string $privateKey,
+            string $recipient,
+            string $code,
+            string $fromName
+        ): void {
+            $payload = [
+                'service_id' => $serviceId,
+                'template_id' => $templateId,
+                'user_id' => $publicKey,
+                'template_params' => [
+                    'to_email' => $recipient,
+                    'code' => $code,
+                    'from_name' => $fromName,
+                    'expiry_minutes' => 10,
+                ],
+            ];
+
+            if ($privateKey !== '') {
+                $payload['accessToken'] = $privateKey;
+            }
+
+            $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($json === false) {
+                throw new RuntimeException('No se pudo preparar la solicitud de EmailJS');
+            }
+
+            $ch = curl_init('https://api.emailjs.com/api/v1.0/email/send');
+            if ($ch === false) {
+                throw new RuntimeException('No se pudo iniciar la conexión con EmailJS');
+            }
+
+            curl_setopt_array($ch, [
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => $json,
+                CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 10,
+            ]);
+
+            $responseBody = curl_exec($ch);
+            $httpStatus = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlError = curl_error($ch);
+            curl_close($ch);
+
+            if ($responseBody === false || $httpStatus !== 200) {
+                throw new RuntimeException(
+                    'EmailJS HTTP ' . $httpStatus . ($curlError !== '' ? ': ' . $curlError : '')
+                );
+            }
         }
     }
 

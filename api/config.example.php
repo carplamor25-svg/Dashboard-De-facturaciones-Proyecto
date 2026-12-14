@@ -38,6 +38,12 @@ return [
     'email_from'      => 'no-reply@TU-DOMINIO.es',
     'email_from_name' => 'Dashboard Facturas',
 
+    // EmailJS REST API. Las claves se guardan solo en api/config.php.
+    'emailjs_service_id'  => '',
+    'emailjs_template_id' => '',
+    'emailjs_public_key'  => '',
+    'emailjs_private_key' => '',
+
     // SMTP autenticado de Plesk (opcional). Si smtp_pass está vacío,
     // se usa el mail() local de Plesk como respaldo.
     'smtp_host'   => 'localhost',
