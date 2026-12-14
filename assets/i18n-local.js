@@ -403,6 +403,7 @@
       btn.className = active
         ? 'px-2 py-1 rounded-lg bg-blue-600 text-white font-bold transition-colors'
         : 'px-2 py-1 rounded-lg text-slate-400 hover:text-white font-semibold transition-colors';
+      btn.setAttribute('aria-pressed', String(active));
     });
   }
 
@@ -410,7 +411,7 @@
     document.querySelectorAll('[data-lang-switcher]').forEach((container) => {
       container.classList.add('notranslate');
       container.innerHTML = `
-        <div class="inline-flex items-center bg-slate-800/90 border border-slate-700/80 rounded-xl p-0.5 text-[11px] flex-shrink-0">
+        <div role="group" aria-label="Idioma / Language" class="inline-flex items-center bg-slate-800/90 border border-slate-700/80 rounded-xl p-0.5 text-[11px] flex-shrink-0">
           <button type="button" data-lang-btn="es" aria-label="Cambiar a español">ES</button>
           <button type="button" data-lang-btn="en" aria-label="Switch to English">EN</button>
         </div>`;

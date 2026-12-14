@@ -62,7 +62,7 @@ body {
   display: none;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1535px) {
   #headerMainRow {
     min-height: 72px;
     gap: 0.75rem;
@@ -70,8 +70,16 @@ body {
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
   }
 
+  #desktopNavigation {
+    display: none;
+  }
+
   #headerActions {
     flex-wrap: nowrap;
+  }
+
+  #headerActions [data-lang-switcher] {
+    display: none;
   }
 
   .header-action-link,
@@ -128,6 +136,40 @@ body {
     border-top: 1px solid transparent;
     opacity: 0;
     transition: max-height 180ms ease, opacity 180ms ease, visibility 180ms ease;
+  }
+
+  .mobile-language-switcher {
+    display: flex;
+    justify-content: flex-start;
+    padding: 0.75rem 0.9rem 0;
+  }
+
+  .mobile-language-switcher > div {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.25rem;
+    border: 1px solid rgb(51 65 85);
+    border-radius: 0.75rem;
+    background: rgb(30 41 59);
+  }
+
+  #mobileMenu [data-lang-btn] {
+    min-width: 48px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+
+  #mobileMenu [data-lang-btn][aria-pressed="true"] {
+    color: white;
+    background: rgb(37 99 235);
+  }
+
+  #mobileMenu [data-lang-btn][aria-pressed="false"] {
+    color: rgb(203 213 225);
+    background: transparent;
   }
 
   .mobile-menu.is-open {
@@ -191,7 +233,9 @@ body {
   body.mobile-menu-open {
     overflow: hidden;
   }
+}
 
+@media (max-width: 1023px) {
   .glass-effect {
     background: rgb(255 255 255 / 0.97);
     -webkit-backdrop-filter: none;
@@ -325,24 +369,8 @@ body {
     grid-template-columns: 1fr;
   }
 
-  #headerActions [data-lang-switcher] {
-    display: none;
-  }
-
-  .mobile-language-switcher {
-    display: flex;
-    justify-content: flex-start;
-    padding: 0.75rem 0.9rem 0;
-  }
-
   .modal-overlay {
     padding: 0.75rem;
-  }
-
-  @media (min-width: 640px) {
-    .mobile-language-switcher {
-      display: none;
-    }
   }
 
   .modal-panel {
